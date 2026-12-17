@@ -9,7 +9,8 @@ const DB = {
   todo: "3dcaedaf73e880faa171d9e2c86c3cff",
   timetable: "4dfaedaf73e883878ced81f71f607fa6",
   shared: "3e6aedaf73e880648b85dfed8c75a3b1",
-  habits: "236aedaf73e8820597e501c00c659bb1"
+  habits: "236aedaf73e8820597e501c00c659bb1",
+  lectures: "3e8aedaf73e880a7956bf4442730576e"
 };
 const P = { title: "Name", date: "Date", preset: "preset", icon: "icon", colour: "colour", source: "source", where: "where" };
 const T = { title: "task", date: "the date", done: "done", urgency: "urgency", category: "category" };
@@ -369,6 +370,20 @@ const OPS = {
     const val = type === "status" ? { status: { name: "done" } } : type === "checkbox" ? { checkbox: true } : { select: { name: "done" } };
     await notion(`pages/${a.id}`, "PATCH", { properties: { [H.status]: val } });
     return {};
+  },
+  async habitsRange(a) {
+    const pages = await queryAll(DB.habits, { filter: { and: [{ property: H.date, date: { on_or_after: a.from } }, { property: H.date, date: { on_or_before: a.to } }] } }, 4);
+    const rows = pages.map(p => {
+      const pr = p.properties || {}, st = pr[H.status], d = pr[H.date] && pr[H.date].date;
+      const status = st && st.type === "checkbox" ? (st.checkbox ? "done" : "") : txt(st).toLowerCase();
+      const num = pr.number && pr.number.type === "number" ? pr.number.number : null;
+      return { id: p.id, title: firstTitle(pr).trim(), date: d ? String(d.start).slice(0, 10) : null, status, order: num == null ? 999 : num };
+    }).filter(h => h.title && h.date);
+    return { rows };
+  },
+  async lectures(a) {
+    const r = await notion(`databases/${DB.lectures}/query`, "POST", { page_size: a.n || 20, sorts: [{ timestamp: "created_time", direction: "descending" }] });
+    return { notes: (r.results || []).map(p => ({ id: p.id, title: firstTitle(p.properties || {}).trim(), created: p.created_time, url: p.url })).filter(n => n.title) };
   },
   async ping() { await notion(`databases/${DB.planner}`); return { ok: true }; }
 };
