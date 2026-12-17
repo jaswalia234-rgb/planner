@@ -26,8 +26,6 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 main{flex:1;position:relative;min-width:0}
 .page{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(18px + env(safe-area-inset-top)) 18px calc(120px + env(safe-area-inset-bottom));display:none}
 .page.on{display:block}
-#p-planner{padding:0}
-#p-planner iframe{border:0;width:100%;height:100%;display:block}
 .wrap{max-width:1100px;margin:0 auto}
 .sm{font-size:12.5px;color:var(--mu)}
 .greet{font-size:32px;line-height:1.1}
@@ -88,7 +86,7 @@ main{flex:1;position:relative;min-width:0}
  <nav id="side"></nav>
  <main>
   <section class="page" id="p-home"><div class="wrap" id="home"></div></section>
-  <section class="page" id="p-planner"></section>
+  <section class="page" id="p-planner"><div class="wrap" id="planner"></div></section>
   <section class="page" id="p-todos"><div class="wrap" id="todos"></div></section>
   <section class="page" id="p-replies"><div class="wrap" id="replies"></div></section>
   <section class="page" id="p-more"><div class="wrap" id="more"></div></section>
@@ -96,6 +94,8 @@ main{flex:1;position:relative;min-width:0}
 </div>
 <nav id="tabs"><span id="drop"></span></nav>
 <div id="lock"><div class="greet">Life</div><div class="sm">Passcode</div><input id="pass" type="password" autocomplete="current-password"><button class="btnp" id="passGo">Open</button><div class="sm" id="passErr"></div></div>
+<script src="icons.js"></script>
+<script src="app-planner.js"></script>
 <script>
 var API = "/api/planner";
 var ICON = {
@@ -118,6 +118,7 @@ function api(op, args){
   return fetch(API, { method: "POST", headers: { "Content-Type": "application/json", "x-passcode": PASS }, body: JSON.stringify(Object.assign({ op: op }, args || {})) })
     .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.error || r.status); return j; }); });
 }
+window.LIFE = { api: api };
 function pad(n){ return (n < 10 ? "0" : "") + n; }
 function dk(d){ return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
 function hm(t){ var d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
@@ -138,10 +139,7 @@ function go(p, hash){
   document.querySelectorAll("[data-p]").forEach(function(b){ b.classList.toggle("on", b.dataset.p === p); });
   var a = document.querySelector('#tabs button.on'), d = $("drop");
   if (a && d){ d.style.left = (a.offsetLeft + a.offsetWidth / 2 - 34) + "px"; d.style.transform = "scale(1.15,.9)"; setTimeout(function(){ d.style.transform = ""; }, 260); }
-  if (p === "planner"){
-    var f = $("p-planner").querySelector("iframe");
-    if (!f || hash){ $("p-planner").innerHTML = '<iframe src="planner.html?embed=1' + (hash || "") + '" title="Planner"></iframe>'; }
-  }
+  if (p === "planner"){ if (hash) PLANNER.focus(hash); else PLANNER.show(); }
   if (p === "home") loadHome();
   if (p === "todos") drawTodos();
   history.replaceState(null, "", "#" + p);
@@ -215,7 +213,7 @@ function drawHome(){
   $("home").innerHTML = h;
   document.querySelectorAll("[data-en]").forEach(function(b){ b.onclick = function(){ lsSet("life-energy-" + dk(new Date()), b.dataset.en); drawHome(); }; });
   var wb = $("waterAdd"); if (wb) wb.onclick = function(){ lsSet("life-water-" + dk(new Date()), Math.min(8, water() + 1)); drawHome(); };
-  document.querySelectorAll("[data-focus]").forEach(function(b){ b.onclick = function(){ go("planner", "#focus=" + b.dataset.focus); }; });
+  document.querySelectorAll("[data-focus]").forEach(function(b){ b.onclick = function(){ go("planner", b.dataset.focus); }; });
   document.querySelectorAll("[data-open]").forEach(function(b){ b.onclick = function(){ go("planner"); }; });
   document.querySelectorAll("[data-done]").forEach(function(c){ c.onclick = function(){ tickTodo(c); }; });
 }
@@ -273,7 +271,7 @@ function start(){
   nav(); drawStatic();
   var p = (location.hash || "#home").slice(1);
   go(TABS.some(function(t){ return t[0] === p; }) ? p : "home");
-  addEventListener("resize", function(){ if (CUR === "home") drawHome(); go(CUR); });
+  var rz; addEventListener("resize", function(){ clearTimeout(rz); rz = setTimeout(function(){ if (CUR === "home") drawHome(); if (CUR === "planner") PLANNER.redraw(); }, 150); });
   document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible" && CUR === "home") loadHome(); });
 }
 $("passGo").onclick = function(){

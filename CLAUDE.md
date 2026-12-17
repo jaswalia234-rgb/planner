@@ -1,7 +1,9 @@
 # Life app (planner repo)
 
 - `index.html`: the life app shell. Tabs on phone (liquid glass bar), sidebar at 900px+. Pages: Home, Planner, To-dos, Replies, More.
-- `planner.html`: the original planner, unchanged in behaviour, restyled (rose + cocoa, Fraunces + Sora, light/dark). Shown inside the Planner tab in an iframe (`?embed=1` adds room for the tab bar). Keep every planner feature working.
+- `app-planner.js`: the Planner tab, built natively to the v6 mockups (week strip, colour-coded timeline, gaps, block sheet with steps, presets, day templates, copy, repeat, +15, focus, end-of-day sweep, Plan my day on tap only). Exposes `window.PLANNER`. Uses `window.LIFE.api`.
+- `icons.js`: lucide icon paths (`window.__ICONS`).
+- `planner.html`: the old planner, kept for reference only. Not linked from the app.
 - `api/planner.js`: Vercel function on Notion. Env: `NOTION_KEY`, `APP_PASSCODE`. Both pages share the passcode in localStorage `planner-pass`; theme in `life-theme` (auto/light/dark).
 - Home: weather from Open-Meteo (London, no key), exams hardcoded in `EXAMS`, Energy and Water stored per day in localStorage for now.
 
