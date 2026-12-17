@@ -424,7 +424,7 @@ var MN = null, WEEKLY = 120, NOBUD = ["rent","bills","student loan","investing"]
 function weekStart(d){ var x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
 function drawMoney(){
   var ws = dk(weekStart(new Date())), rows = MN || [];
-  var out = rows.filter(function(r){ return r.dir === "out"; });
+  var out = rows.filter(function(r){ return r.dir !== "in" && r.dir !== "own account"; });
   var wk = out.filter(function(r){ return r.date >= ws && NOBUD.indexOf(r.category) < 0; });
   var spent = wk.reduce(function(a, r){ return a + r.amount; }, 0), left = WEEKLY - spent;
   var h = '<button class="back" data-back>' + ic("back") + 'More</button><div class="sm">This week</div><div class="greet">Money</div>';

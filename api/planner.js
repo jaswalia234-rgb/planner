@@ -522,7 +522,7 @@ const OPS = {
   async people(a) {
     const pages = await queryAll(DB.replies, { sorts: [{ property: "received", direction: "descending" }] }, 5);
     const m = {};
-    pages.forEach(p => { const pr = p.properties || {}, name = firstTitle(pr).trim(), at = pr.received && pr.received.date ? pr.received.date.start : null; if (!name || !at) return; const k = name.toLowerCase(); if (!m[k]) m[k] = { person: name, app: txt(pr.app), last: at, n: 0 }; m[k].n++; if (at > m[k].last) { m[k].last = at; m[k].app = txt(pr.app); } });
+    pages.forEach(p => { const pr = p.properties || {}, name = firstTitle(pr).trim(), at = pr.received && pr.received.date ? pr.received.date.start : null; if (!name || !at || /^unknown$|\[bot\]/i.test(name)) return; const k = name.toLowerCase(); if (!m[k]) m[k] = { person: name, app: txt(pr.app), last: at, n: 0 }; m[k].n++; if (at > m[k].last) { m[k].last = at; m[k].app = txt(pr.app); } });
     return { people: Object.values(m).sort((x, y) => x.last < y.last ? -1 : 1) };
   },
   // ---- steps: the phone Health Shortcut posts {op:"stepsSet", count}; Home reads today ----
@@ -579,7 +579,11 @@ const OPS = {
     const cards = []; let cur = null;
     const flush = () => { if (cur && cur.a.length) { const ans = cur.a.join("\n").slice(0, 1800); cards.push({ q: cur.q, a: ans }); } cur = null; };
     for (const b of blocks) {
-      if (isHead(b)) { flush(); cur = { q: text(rich(b)).replace(/:\s*$/, ""), a: [] }; continue; }
+      if (isHead(b)) {
+        const ht = text(rich(b)).replace(/:\s*$/, "");
+        if (cur && /^(\(?[ivx]+\)|\(?[a-z]\)|\d+[.)])$/i.test(ht)) { cur.a.push(ht); continue; }   // "i)", "ii)" ... stay inside the card above
+        flush(); cur = { q: ht, a: [] }; continue;
+      }
       if (!cur) continue;
       const r0 = rich(b); if (!r0) continue;
       const t = text(r0); if (!t) continue;
