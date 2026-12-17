@@ -84,7 +84,7 @@ function build(key, raw){
   (raw.blocks || []).forEach(function(b){
     var s = parseND(b.start); if (!s) return;
     var all = /^\d{4}-\d\d-\d\d$/.test(b.start), e = all ? addDays(s, 1) : (b.end ? parseND(b.end) : new Date(s.getTime() + 3600000));
-    dots[dk(s)] = true;
+    if (!all){ var dl = dots[dk(s)] = dots[dk(s)] || []; var dc = col(b.colour || ""); if (dl.length < 4 && dl.indexOf(dc) < 0) dl.push(dc); }
     var cm = /^tt:([^|]+)/.exec(b.source || ""), isLec = /lecture/i.test(b.where || "");
     if (cm && isLec && S.hideLectures) return;
     var pr = presetByName(b.presetName) || presetById(b.presetName), lk = guessLook(b.title);
@@ -136,7 +136,7 @@ function blockRow(it, now){
   var c = col(it.color), isNow = now != null && it.start <= now && it.end > now, past = now != null && it.end <= now && !isNow;
   var steps = it.checklist || [], done = isDone(it), len = Math.max(0, it.end - it.start), hh = hPx(len);
   var prog = isNow ? Math.round((now - it.start) / Math.max(1, len) * 100) : 0;
-  var sub = [len ? dur(len) : hm(it.start), steps.length ? steps.filter(function(x){ return x.checked; }).length + " / " + steps.length : "", isNow ? dur(it.end - now) + " left" : "", it.kind === "event" ? "shared" : ""].filter(Boolean).join(", ");
+  var sub = [len ? hm(it.start) + "–" + hm(it.end) + " (" + dur(len) + ")" : hm(it.start), steps.length ? steps.filter(function(x){ return x.checked; }).length + " / " + steps.length : "", isNow ? dur(it.end - now) + " left" : "", it.kind === "event" ? "shared" : ""].filter(Boolean).join(", ");
   var cap = it.kind === "event" ? 'background:var(--bg);box-shadow:inset 0 0 0 2px ' + c + ';color:' + c
     : isNow ? 'background:linear-gradient(' + c + ' ' + prog + '%,' + c + '66 ' + prog + '%)' : 'background:' + c;
   return '<div class="tr' + (isNow ? " now" : "") + (done ? " done" : "") + (past ? " past" : "") + '" data-id="' + it.id + '" style="min-height:' + hh + 'px">'
@@ -147,7 +147,7 @@ function blockRow(it, now){
 }
 function gapRow(a, b){
   var m = b - a; if (m < 15) return "";
-  return '<button class="tg" data-gap="' + a + '" data-len="' + m + '" style="height:' + Math.round(Math.max(40, Math.min(96, m * .5))) + 'px"><span class="tt"></span><span class="trail dash"></span><span class="tx">' + dur(m) + ' free</span></button>';
+  return '<button class="tg" data-gap="' + a + '" data-len="' + m + '" style="height:' + Math.round(Math.max(40, Math.min(96, m * .5))) + 'px"><span class="tt"></span><span class="trail dash"></span><span class="tx">' + dur(m) + ' free' + (innerWidth >= 900 && m >= 30 ? ", drop a to-do here" : "") + '</span></button>';
 }
 function nowRow(now){ return '<div class="tn"><span class="tt">' + hm(now) + '</span><span class="trail"><i></i></span><span class="ln"></span></div>'; }
 function head(small, big, view){
@@ -158,7 +158,7 @@ function drawDay(){
   var d = kd(KEY), now = nowMin(), mon = mondayOf(KEY), t = todayKey(), wide = innerWidth >= 900;
   var h = head((KEY === t ? "Today, " : "") + DN[d.getDay()], d.getDate() + " " + MN[d.getMonth()], "day");
   h += '<div class="wkstrip"><button class="wk-arr" data-day="' + dk(addDays(kd(KEY), -7)) + '" aria-label="Previous week">' + svg("chevron-left") + '</button>';
-  for (var i = 0; i < 7; i++){ var x = addDays(mon, i), k = dk(x); h += '<button class="wd' + (k === KEY ? " on" : "") + (k === t ? " today" : "") + (D.dots[k] ? " dot" : "") + '" data-day="' + k + '">' + DN[x.getDay()][0] + '<b>' + x.getDate() + '</b><i></i></button>'; }
+  for (var i = 0; i < 7; i++){ var x = addDays(mon, i), k = dk(x); h += '<button class="wd' + (k === KEY ? " on" : "") + (k === t ? " today" : "") + '" data-day="' + k + '">' + DN[x.getDay()][0] + '<b>' + x.getDate() + '</b><span class="dts">' + (D.dots[k] || []).map(function(c){ return '<i style="background:' + c + '"></i>'; }).join("") + '</span></button>'; }
   h += '<button class="wk-arr" data-day="' + dk(addDays(kd(KEY), 7)) + '" aria-label="Next week">' + svg("chevron-right") + '</button></div>';
   var top = "";
   if (D.allDay.length) top += D.allDay.map(function(a){ return '<span class="ad">' + esc(a.t) + '</span>'; }).join("");
@@ -175,13 +175,29 @@ function drawDay(){
   var main = (top ? '<div class="adrow">' + top + '</div>' : "") + '<div class="tl2">' + tl + '</div>';
   var cur = D.items.filter(function(i){ return now != null && i.start <= now && i.end > now && i.kind !== "event"; })[0];
   var side = "";
-  if (cur) side += '<div class="pnl"><div class="sm">' + hm(cur.start) + "–" + hm(cur.end) + ", " + dur(cur.end - now) + ' left</div><div class="big">' + esc(cur.title) + '</div><div class="row"><button class="play" data-focus="' + cur.id + '" aria-label="Start">' + svg("play") + '</button><button class="btn" data-plus="' + cur.id + '">+15 min</button><button class="btn" data-done="' + cur.id + '">Done</button></div></div>';
-  side += '<div class="sec"><b>Not planned yet</b><span class="sm">' + D.tray.length + '</span></div><div class="pnl li">' + (D.tray.length ? D.tray.slice(0, 12).map(function(td){ return '<div data-todo="' + td.id + '"><span class="c"></span><div>' + esc(td.title) + (td.meta ? '<div class="sm">' + esc(td.meta) + '</div>' : "") + '</div><span class="r btn">Plan</span></div>'; }).join("") : '<div class="empty">Nothing waiting</div>') + '</div>';
+  if (cur){ var pc = Math.round((now - cur.start) / Math.max(1, cur.end - cur.start) * 100);
+    side += '<div class="pnl curp"><div class="big">' + esc(cur.title) + '</div><div class="sm">' + hm(cur.start) + "–" + hm(cur.end) + '</div><div class="bar"><i style="width:' + pc + '%"></i></div><div class="sm">' + dur(cur.end - now) + ' left</div><div class="row"><button class="play" data-focus="' + cur.id + '" aria-label="Start">' + svg("play") + '</button><button class="btn" data-done="' + cur.id + '">Done</button><button class="btn" data-plus="' + cur.id + '">+15 min</button></div></div>'; }
+  var nexts = D.items.filter(function(i){ return now == null ? true : i.start >= now; }).slice(0, 3);
+  if (nexts.length) side += '<div class="pnl li nx">' + nexts.map(function(i){ return '<div data-id="' + i.id + '"><span class="nxb" style="background:' + col(i.color) + '"></span>' + esc(i.title) + '<span class="r sm">' + hm(i.start) + '</span></div>'; }).join("") + '</div>';
+  side += '<div class="sec"><b>Not planned yet</b><span class="sm">' + D.tray.length + '</span></div><div class="pnl li">' + (D.tray.length ? D.tray.slice(0, 12).map(function(td){ return '<div data-todo="' + td.id + '" draggable="true"><span class="c"></span><div>' + esc(td.title) + (td.meta ? '<div class="sm">' + esc(td.meta) + '</div>' : "") + '</div><span class="r btn">Plan</span></div>'; }).join("") : '<div class="empty">Nothing waiting</div>') + '</div>';
+  var own = D.items.filter(function(i){ return i.kind !== "event"; }), dn = own.filter(isDone).length, bed = D.items.filter(function(i){ return /bed|wind down/i.test(i.title); }).pop();
+  if (own.length) side += '<div class="pnl dring"><div class="ring2" style="background:conic-gradient(var(--roset) 0 ' + Math.round(dn / own.length * 100) + '%,var(--soft) 0)"><span>' + dn + "/" + own.length + '</span></div><div><div class="n">Blocks done</div>' + (bed ? '<div class="sm">Bedtime ' + hm(bed.start) + '</div>' : "") + '</div></div>';
+  var fl = freeLeft();
+  if (fl.length) side += '<div class="sec"><b>Free time left</b></div><div class="pnl li">' + fl.map(function(g){ return '<div data-gap="' + g[0] + '" data-len="' + (g[1] - g[0]) + '">' + hm(g[0]) + "–" + hm(g[1]) + '<span class="r sm">' + dur(g[1] - g[0]) + '</span></div>'; }).join("") + '</div>';
   $("plMain").innerHTML = h + (wide ? '<div class="pl-cols"><div>' + main + '</div><div>' + side + '</div></div>' : main);
 }
-function openTray(){
-  listSheet("To plan", "", D.tray.map(function(td){ return [td.id, td.title]; }), function(id){ var td = D.tray.filter(function(x){ return x.id === id; })[0]; if (td) openTodo(td); });
+function freeLeft(){
+  var out = [], n = nowMin(), prev = n != null ? Math.ceil(n / 15) * 15 : 7 * 60;
+  D.items.concat([{ start: 23 * 60, end: 23 * 60 }]).forEach(function(i){ if (i.start - prev >= 30) out.push([prev, i.start]); prev = Math.max(prev, i.end); });
+  return out;
 }
+function openTray(){
+  var fl = freeLeft(), first = fl[0];
+  var h = '<div class="sm">Not planned yet</div><div class="big">To-dos</div><div class="li" style="margin-top:8px">' + D.tray.map(function(td){ return '<div><div style="flex:1;min-width:0">' + esc(td.title) + (td.meta ? '<div class="sm">' + esc(td.meta) + '</div>' : "") + '</div>' + (first ? '<button class="btnp sm2b" data-put="' + td.id + '">Put at ' + hm(first[0]) + '</button>' : "") + '<button class="btn" data-todo="' + td.id + '">Pick a gap</button></div>'; }).join("") + '</div>'
+    + (fl.length ? '<div class="sm" style="margin:16px 0 8px">Free time today</div><div class="fgrid">' + fl.map(function(g){ return '<button class="fg" data-gap="' + g[0] + '" data-len="' + (g[1] - g[0]) + '"><b>' + hm(g[0]) + '</b><span class="sm">' + dur(g[1] - g[0]) + '</span></button>'; }).join("") + '</div>' : "");
+  openSheet(h); SH = { kind: "tray" };
+}
+function putAt(id, start, len){ closeSheet(); run(api("todoDate", { id: id, start: isoLocal(s0Of(KEY) + start * 60000), end: isoLocal(s0Of(KEY) + (start + len) * 60000) }), "Planned at " + hm(start)); }
 function drawWeek(){
   var mon = mondayOf(KEY), t = todayKey();
   var h = head(mon.getDate() + " " + MN[mon.getMonth()].slice(0, 3) + " to " + addDays(mon, 6).getDate() + " " + MN[addDays(mon, 6).getMonth()].slice(0, 3), "Week", "week")
@@ -203,7 +219,8 @@ function itemById(id){ return D.items.filter(function(i){ return i.id === id; })
 
 function openBlock(it){
   var steps = it.checklist || [];
-  var h = '<div class="st"><div><div class="sm">' + hm(it.start) + "–" + hm(it.end) + ", " + dur(it.end - it.start) + (it.meta ? ", " + esc(it.meta) : "") + '</div><div class="big">' + esc(it.title) + '</div></div><div class="pip" style="background:' + col(it.color) + '">' + svg(it.icon) + '</div></div>';
+  var nck = steps.filter(function(x){ return x.checked; }).length;
+  var h = '<div class="st"><div class="pip bigpip" style="background:' + col(it.color) + '">' + svg(it.icon) + '</div><div style="flex:1;min-width:0"><div class="big">' + esc(it.title) + '</div><div class="sm">' + hm(it.start) + "–" + hm(it.end) + ", " + dur(it.end - it.start) + (it.meta ? ", " + esc(it.meta) : "") + '</div></div>' + (steps.length ? '<div class="ring2" style="background:conic-gradient(var(--roset) 0 ' + Math.round(nck / steps.length * 100) + '%,var(--soft) 0)"><span>' + nck + "/" + steps.length + '</span></div>' : "") + '</div>';
   if (it.kind === "block"){
     h += '<div class="sm" style="margin:14px 0 4px">Steps ' + steps.filter(function(s){ return s.checked; }).length + " / " + steps.length + '</div><div class="li" id="stepList">'
       + steps.map(function(s, i){ return '<div class="step" data-i="' + i + '"><button class="c' + (s.checked ? " f" : "") + '" data-tick="' + i + '"></button><span class="stx" data-ren="' + i + '">' + esc(s.text) + '</span><span class="r"><button class="mini" data-up="' + i + '" aria-label="Move up">' + svg("chevron-left") + '</button><button class="mini" data-del="' + i + '" aria-label="Delete step">' + svg("x") + '</button></span></div>'; }).join("")
@@ -381,6 +398,7 @@ document.addEventListener("click", function(ev){
   if (ds.plus){ var pi = itemById(ds.plus); if (pi) run(api("updateBlock", { id: pi.id, block: { end: isoLocal(s0Of(KEY) + (pi.end + 15) * 60000), start: isoLocal(s0Of(KEY) + pi.start * 60000) } }), "+15 min"); return; }
   if (ds.gap){ openAdd(+ds.gap, +ds.len); return; }
   if (ds.tpl){ applyTpl(+ds.tpl); return; }
+  if (ds.put){ var fl0 = freeLeft()[0]; if (fl0) putAt(ds.put, fl0[0], Math.min(60, fl0[1] - fl0[0])); return; }
   if (ds.todo){ var td = D.tray.filter(function(x){ return x.id === ds.todo; })[0]; if (td) openTodo(td); return; }
   if (ds.id && root.id === "plMain"){ var it = itemById(ds.id); if (it) openBlock(it); return; }
   if (ds.pick !== undefined && SH && SH.pick){ var f = SH.pick; f(ds.pick); return; }
@@ -550,14 +568,25 @@ var css = `
 .tg .trail::before{content:"";position:absolute;top:0;bottom:0;left:50%;border-left:2px dotted var(--line)}
 .tg .tx{font-size:12.5px;color:var(--mu)}
 .tn{height:18px;align-items:center;margin:2px 0}.tn .tt{color:var(--roset);font-weight:600;padding:0}.tn .trail i{width:10px;height:10px;border-radius:50%;background:var(--roset);z-index:2}.tn .ln{grid-column:3 / 5;height:2px;background:var(--roset);border-radius:2px;margin-left:-26px}
-.tempty{padding:20px 4px}
+.tempty{padding:20px 4px}.st{display:flex;gap:14px;align-items:center}.bigpip{width:46px;min-height:58px;height:58px}.pl-cols>div:last-child>.pnl{margin-bottom:12px}
+.dts{display:flex;gap:2px;height:5px}.dts i{width:5px;height:5px;border-radius:50%}
+.curp{background:var(--cocoa);color:var(--on)}.curp .sm{color:var(--on);opacity:.8}.curp .bar{height:6px;border-radius:6px;background:rgba(255,255,255,.18);margin:12px 0 8px;overflow:hidden}.curp .bar i{display:block;height:100%;background:var(--rose)}.curp .btn{background:rgba(255,255,255,.14);color:var(--on)}.curp .play{background:var(--on);color:var(--cocoa)}
+.nx .nxb{width:8px;height:22px;border-radius:6px;flex:none}
+.dring{display:flex;gap:14px;align-items:center}.dring .n{font-weight:500}
+.ring2{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;flex:none}.ring2 span{width:46px;height:46px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:13px;font-weight:600}
+#plSheet .ring2 span{background:var(--bg)}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fg{border:1.5px dashed var(--rose);border-radius:18px;padding:12px 14px;text-align:left;display:flex;flex-direction:column}.fg b{font-size:17px;font-weight:600}
+.sm2b{padding:8px 13px;font-size:12.5px;white-space:nowrap}
+.tr.drop .tx,.tg.drop{background:var(--soft);border-radius:14px}
+.tr + .tr .trail::before,.tr + .tn .trail::before,.tn + .tr .trail::before{content:"";position:absolute;top:-6px;height:10px;left:50%;border-left:2px solid var(--line)}
+
 @media (min-width:900px){.tr,.tg,.tn{grid-template-columns:56px 60px 1fr 40px}.tx .n{font-size:16px}}
 
 .wkstrip{display:flex;align-items:center;margin:14px -6px 10px}
 .wk-arr{width:26px;display:grid;place-items:center;color:var(--mu)}
 .wd{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mu);padding:4px 0}
 .wd b{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;font-weight:400;font-size:14px;color:var(--tx)}
-.wd i{width:4px;height:4px;border-radius:50%;background:transparent}.wd.dot i{background:var(--mu)}
+.dts{min-height:5px}
 .wd.today b{box-shadow:inset 0 0 0 1.5px var(--rose)}.wd.on b{background:var(--roset);color:var(--bg);box-shadow:none}
 .pl-chips{margin-bottom:12px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pl-chips::-webkit-scrollbar{display:none}
 .chip{display:flex;gap:6px;align-items:center;white-space:nowrap}.chip svg.i{width:15px;height:15px}
@@ -621,6 +650,10 @@ window.PLANNER = {
   redraw: draw
 };
 setInterval(function(){ if (D && !busy && VIEW === "day" && KEY === todayKey() && !$("plSheet").classList.contains("on") && document.getElementById("p-planner").classList.contains("on")) draw(); }, 60000);
+document.addEventListener("dragstart", function(e){ var t = e.target.closest && e.target.closest("[data-todo]"); if (t) e.dataTransfer.setData("text/plain", t.dataset.todo); });
+document.addEventListener("dragover", function(e){ var g = e.target.closest && e.target.closest("#plMain [data-gap]"); if (g){ e.preventDefault(); g.classList.add("drop"); } });
+document.addEventListener("dragleave", function(e){ var g = e.target.closest && e.target.closest("#plMain [data-gap]"); if (g) g.classList.remove("drop"); });
+document.addEventListener("drop", function(e){ var g = e.target.closest && e.target.closest("#plMain [data-gap]"); if (!g) return; e.preventDefault(); var id = e.dataTransfer.getData("text/plain"); if (id) putAt(id, +g.dataset.gap, Math.min(60, +g.dataset.len)); });
 (function(){
   var sx = null, sy = 0;
   document.addEventListener("touchstart", function(e){ if (!e.target.closest || !e.target.closest("#plMain") || VIEW !== "day" || e.target.closest(".wkstrip")) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });

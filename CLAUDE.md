@@ -11,4 +11,4 @@
 British spelling, no emoji, no blue, no chatty UI text (dates, times, names, numbers). Show her looks visually before changing them. Never write to the Notion flat page.
 
 ## Next
-Habits + Steps on Home (new API op), Replies (notification automations), Sorter, More pages, planner timeline restyle to the colour-coded mockups.
+Habits + Steps on Home (API ops exist), Replies (notification automations), Sorter, More pages, Uni lecture notes with RemNote-style flashcards (question -> answer, review intervals).
