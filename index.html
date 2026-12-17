@@ -362,7 +362,7 @@ function drawSorter(){
 
 /* ---------- diary ---------- */
 var DI = null, DIM = "", DIT = "", DID = null;
-var MOODS = ["great","good","okay","low","rough"];
+var MOODS = ["happy","grateful","busy","unsure","philosophical","nauseous","upset - no reason"];
 function drawDiary(){
   var today = dk(new Date()), sel = DID || today;
   var cur = (DI || []).filter(function(e){ return e.date === sel; })[0];
@@ -370,20 +370,20 @@ function drawDiary(){
   var d = new Date(sel + "T12:00");
   var h = '<button class="back" data-back>' + ic("back") + 'More</button><div class="sm">' + DAYS[d.getDay()] + '</div><div class="greet">' + d.getDate() + " " + MONTHS[d.getMonth()] + '</div>';
   h += '<div class="pnl" style="margin-top:16px"><div class="chips">' + MOODS.map(function(m){ return '<button class="chip' + (DIM === m ? " on" : "") + '" data-mood="' + m + '">' + m[0].toUpperCase() + m.slice(1) + '</button>'; }).join("") + '</div><textarea id="diT" rows="9" style="width:100%;margin-top:14px;border:0;background:transparent;color:inherit;font:inherit;font-size:16px;line-height:1.5;resize:vertical;outline:0">' + esc(DIT) + '</textarea><div style="display:flex;align-items:center;gap:12px;margin-top:8px"><button class="chip on" id="diS">Save</button><span class="sm" id="diM"></span></div></div>';
-  var past = (DI || []).filter(function(e){ return e.date !== sel && (e.text || e.mood); });
-  h += '<div class="sec"><b>Earlier</b></div><div class="pnl li">' + (DI ? past.length ? past.slice(0, 30).map(function(e){ var x = new Date(e.date + "T12:00"); return '<div data-d="' + e.date + '" style="cursor:pointer"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc((e.text || "").split("\n")[0] || e.mood) + '</span><span class="r sm">' + (e.mood ? e.mood + ", " : "") + x.getDate() + " " + MONTHS[x.getMonth()].slice(0, 3) + '</span></div>'; }).join("") : '<div class="empty">No entries yet</div>' : '<div class="empty">Loading</div>') + '</div>';
+  var past = (DI || []).filter(function(e){ return e.date !== sel; });
+  h += '<div class="sec"><b>Earlier</b></div><div class="pnl li">' + (DI ? past.length ? past.slice(0, 30).map(function(e){ var x = new Date(e.date + "T12:00"); return '<div data-d="' + e.date + '" style="cursor:pointer"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + x.getDate() + " " + MONTHS[x.getMonth()] + '</span><span class="r sm">' + esc(e.mood) + '</span></div>'; }).join("") : '<div class="empty">No entries yet</div>' : '<div class="empty">Loading</div>') + '</div>';
   $("sub").innerHTML = h;
   document.querySelectorAll("#sub [data-mood]").forEach(function(b){ b.onclick = function(){ DIT = $("diT").value; DIM = DIM === b.dataset.mood ? "" : b.dataset.mood; drawDiary(); }; });
-  document.querySelectorAll("#sub [data-d]").forEach(function(b){ b.onclick = function(){ var e = DI.filter(function(x){ return x.date === b.dataset.d; })[0]; DID = e.date; DIT = e.text || ""; DIM = e.mood || ""; drawDiary(); window.scrollTo(0, 0); }; });
+  document.querySelectorAll("#sub [data-d]").forEach(function(b){ b.onclick = function(){ var e = DI.filter(function(x){ return x.date === b.dataset.d; })[0]; DID = e.date; DIT = e.text || ""; DIM = e.mood || ""; drawDiary(); window.scrollTo(0, 0); if (e.text == null) api("diaryGet", { id: e.id }).then(function(r){ e.text = r.text; if (DID === e.date){ DIT = e.text; drawDiary(); } }).catch(function(){}); }; });
   $("diS").onclick = function(){
     DIT = $("diT").value; $("diM").textContent = "Saving";
-    api("diarySave", { date: sel, text: DIT, mood: DIM }).then(function(){
+    api("diarySave", { date: sel, text: DIT, mood: DIM }).then(function(r){
       var e = (DI || []).filter(function(x){ return x.date === sel; })[0];
-      if (e){ e.text = DIT; e.mood = DIM; } else (DI = DI || []).unshift({ date: sel, text: DIT, mood: DIM });
+      if (e){ e.text = DIT; e.mood = DIM; } else (DI = DI || []).unshift({ id: r && r.id, date: sel, text: DIT, mood: DIM });
       DI.sort(function(a, b){ return a.date < b.date ? 1 : -1; }); $("diM").textContent = "Saved";
     }).catch(function(){ $("diM").textContent = "Not saved"; });
   };
-  if (!DI) api("diaryList", {}).then(function(r){ DI = r.entries || []; var c = DI.filter(function(e){ return e.date === sel; })[0]; if (c && !DIT){ DIT = c.text || ""; DIM = c.mood || ""; } }).catch(function(){ DI = []; }).then(function(){ if (SUB === "diary" && CUR === "sub") drawDiary(); });
+  if (!DI) api("diaryList", {}).then(function(r){ DI = r.entries || []; var c = DI.filter(function(e){ return e.date === sel; })[0]; if (c && !DIT){ DIM = c.mood || ""; return api("diaryGet", { id: c.id }).then(function(g){ c.text = g.text; DIT = g.text; }); } }).catch(function(){ DI = []; }).then(function(){ if (SUB === "diary" && CUR === "sub") drawDiary(); });
 }
 
 /* ---------- recipes ---------- */

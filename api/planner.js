@@ -13,7 +13,7 @@ const DB = {
   lectures: "3e8aedaf73e880a7956bf4442730576e",
   replies: "439aedaf73e881029d2efad43b9bcb80",
   sorted: "439aedaf73e8816391c7ca6ea42935c2",
-  diary: "439aedaf73e881afaea1d085fb2bc47d",
+  diary: "3e0aedaf73e880648824c1b2ebbbdb87",
   recipes: "411aedaf73e880d79001dc00e56e03c4"
 };
 const P = { title: "Name", date: "Date", preset: "preset", icon: "icon", colour: "colour", source: "source", where: "where" };
@@ -455,18 +455,36 @@ const OPS = {
     const pages = await queryAll(DB.sorted, { filter: { property: "done", checkbox: { equals: false } }, sorts: [{ property: "added", direction: "descending" }] }, 2);
     return { items: pages.map(p => { const pr = p.properties || {}; return { id: p.id, title: firstTitle(pr).trim(), list: txt(pr.list), added: pr.added && pr.added.date ? pr.added.date.start : null, url: p.url }; }) };
   },
-  // ---- diary: one entry per day ----
+  // ---- diary: her existing "diary entries" DB, one page per date: pink "dear diary" line, then her lowercase text ----
   async diaryList(a) {
-    const pages = await queryAll(DB.diary, { sorts: [{ property: "date", direction: "descending" }] }, 2);
-    return { entries: pages.map(p => { const pr = p.properties || {}; return { id: p.id, date: pr.date && pr.date.date ? pr.date.date.start : null, mood: txt(pr.mood), text: txt(pr.text) }; }).filter(e => e.date) };
+    const pages = await queryAll(DB.diary, { sorts: [{ property: "the date", direction: "descending" }] }, 2);
+    return { entries: pages.map(p => { const pr = p.properties || {}; return { id: p.id, date: pr["the date"] && pr["the date"].date ? pr["the date"].date.start.slice(0, 10) : null, mood: txt(pr.mood).split(", ")[0] || "" }; }).filter(e => e.date) };
+  },
+  async diaryGet(a) {
+    const r = await notion(`blocks/${a.id}/children?page_size=100`);
+    const lines = (r.results || []).map(b => plain((b.paragraph || {}).rich_text)), first = (lines[0] || "").trim().toLowerCase();
+    return { text: (first === "dear diary" ? lines.slice(1) : lines).join("\n").trim() };
   },
   async diarySave(a) {
     const date = String(a.date || "").slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("bad date");
-    const props = { text: { rich_text: rt(String(a.text || "").slice(0, 1900)) }, mood: a.mood ? { select: { name: a.mood } } : { select: null } };
-    const ex = await queryAll(DB.diary, { filter: { property: "date", date: { equals: date } } }, 1);
-    if (ex.length) { await notion(`pages/${ex[0].id}`, "PATCH", { properties: props }); return { id: ex[0].id }; }
-    const r = await notion("pages", "POST", { parent: { database_id: DB.diary }, properties: Object.assign({ entry: { title: rt(date) }, date: { date: { start: date } } }, props) });
-    return { id: r.id };
+    const moods = ["nauseous", "grateful", "happy", "unsure", "upset - no reason", "busy", "philosophical"];
+    const mood = moods.includes(a.mood) ? [{ name: a.mood }] : [];
+    const paras = String(a.text || "").slice(0, 9000).split("\n").map(l => ({ object: "block", type: "paragraph", paragraph: { rich_text: l ? [{ type: "text", text: { content: l.slice(0, 1900) } }] : [] } }));
+    const head = { object: "block", type: "paragraph", paragraph: { rich_text: [{ type: "text", text: { content: "dear diary" }, annotations: { color: "pink" } }] } };
+    const ex = await queryAll(DB.diary, { filter: { property: "the date", date: { equals: date } } }, 1);
+    let id;
+    if (ex.length) {
+      id = ex[0].id;
+      await notion(`pages/${id}`, "PATCH", { properties: { mood: { multi_select: mood } } });
+      const old = await notion(`blocks/${id}/children?page_size=100`);
+      for (const b of old.results || []) await notion(`blocks/${b.id}`, "DELETE");
+      await notion(`blocks/${id}/children`, "PATCH", { children: [head].concat(paras) });
+    } else {
+      const d = new Date(date + "T12:00:00Z"), name = d.getUTCDate() + " " + ["january","february","march","april","may","june","july","august","september","october","november","december"][d.getUTCMonth()];
+      const r = await notion("pages", "POST", { parent: { database_id: DB.diary }, properties: { Name: { title: rt(name) }, "the date": { date: { start: date } }, mood: { multi_select: mood } }, children: [head].concat(paras) });
+      id = r.id;
+    }
+    return { id };
   },
   // ---- recipes: the recipes DB plus pictures she sorted as Recipes ----
   async recipes(a) {
