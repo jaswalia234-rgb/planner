@@ -14,7 +14,9 @@ const DB = {
   replies: "439aedaf73e881029d2efad43b9bcb80",
   sorted: "439aedaf73e8816391c7ca6ea42935c2",
   diary: "3e0aedaf73e880648824c1b2ebbbdb87",
-  recipes: "411aedaf73e880d79001dc00e56e03c4"
+  recipes: "411aedaf73e880d79001dc00e56e03c4",
+  finance: "412aedaf73e88092b461f1e3ab068d1a",
+  reading: "41baedaf73e880af810fdbb202f478b0"
 };
 const P = { title: "Name", date: "Date", preset: "preset", icon: "icon", colour: "colour", source: "source", where: "where" };
 const T = { title: "task", date: "the date", done: "done", urgency: "urgency", category: "category" };
@@ -502,6 +504,19 @@ const OPS = {
     return { items: pages.map(p => { const pr = p.properties || {}, f = ((pr.picture || {}).files || [])[0]; return { id: p.id, title: firstTitle(pr).trim(), added: pr.added && pr.added.date ? pr.added.date.start : null, pic: f ? ((f.file || f.external || {}).url || "") : "", url: p.url }; }) };
   },
   async savedDone(a) { await notion(`pages/${a.id}`, "PATCH", { properties: { done: { checkbox: true } } }); return {}; },
+  async money(a) {
+    const from = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+    const pages = await queryAll(DB.finance, { filter: { property: "date", date: { on_or_after: from } }, sorts: [{ property: "date", direction: "descending" }] }, 2);
+    return { rows: pages.map(p => { const pr = p.properties || {}; return { id: p.id, name: firstTitle(pr).trim(), amount: (pr.amount && pr.amount.number) || 0, category: txt(pr.category), dir: txt(pr["in or out"]), date: pr.date && pr.date.date ? pr.date.date.start.slice(0, 10) : null }; }).filter(r => r.date) };
+  },
+  async books(a) {
+    const pages = await queryAll(DB.reading, { sorts: [{ timestamp: "created_time", direction: "descending" }] }, 3);
+    return { books: pages.map(p => { const pr = p.properties || {}, f = ((pr.cover || {}).files || [])[0]; return { id: p.id, title: firstTitle(pr).trim(), author: txt(pr.author), status: txt(pr.status), rating: pr.rating ? pr.rating.number : null, cover: f ? ((f.file || f.external || {}).url || "") : "" }; }).filter(b => b.title) };
+  },
+  async bookStatus(a) {
+    if (!["read", "to be read", "dnf", "reading", "in possession"].includes(a.status)) throw new Error("bad status");
+    await notion(`pages/${a.id}`, "PATCH", { properties: { status: { select: { name: a.status } } } }); return {};
+  },
   async ping() { await notion(`databases/${DB.planner}`); return { ok: true }; }
 };
 

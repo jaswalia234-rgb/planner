@@ -415,13 +415,44 @@ function drawSaved(){
   document.querySelectorAll("#sub [data-sd]").forEach(function(c){ c.onclick = function(){ var id = c.dataset.sd; SV[SVL] = SV[SVL].filter(function(x){ return x.id !== id; }); drawSaved(); api("savedDone", { id: id }).catch(function(){}); }; });
   if (!it){ var l = SVL; api("savedList", { list: l }).then(function(r){ SV[l] = r.items || []; }).catch(function(){ SV[l] = []; }).then(function(){ if (SUB === "saved" && CUR === "sub") drawSaved(); }); }
 }
+
+/* ---------- money (read only) ---------- */
+var MN = null, WEEKLY = 120, NOBUD = ["rent","bills","student loan","investing"];
+function weekStart(d){ var x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+function drawMoney(){
+  var ws = dk(weekStart(new Date())), rows = MN || [];
+  var out = rows.filter(function(r){ return r.dir === "out"; });
+  var wk = out.filter(function(r){ return r.date >= ws && NOBUD.indexOf(r.category) < 0; });
+  var spent = wk.reduce(function(a, r){ return a + r.amount; }, 0), left = WEEKLY - spent;
+  var h = '<button class="back" data-back>' + ic("back") + 'More</button><div class="sm">This week</div><div class="greet">Money</div>';
+  h += '<div class="cols" style="grid-template-columns:1fr 1fr;margin-top:16px"><div class="pnl"><div class="sm">Spent</div><div class="n2">' + (MN ? "£" + spent.toFixed(2) : "") + '</div><div class="sm">of £' + WEEKLY + '</div></div><div class="pnl"><div class="sm">Left</div><div class="n2">' + (MN ? (left < 0 ? "-" : "") + "£" + Math.abs(left).toFixed(2) : "") + '</div><div class="sm">excludes rent, bills, loan, investing</div></div></div>';
+  h += '<div class="sec"><b>Recent</b></div><div class="pnl li">' + (MN ? out.length ? out.slice(0, 25).map(function(r){ var d = new Date(r.date + "T12:00"); return '<div><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.name) + '<span class="sm"> ' + esc(r.category) + '</span></span><span class="r">£' + r.amount.toFixed(2) + ' <span class="sm">' + d.getDate() + " " + MONTHS[d.getMonth()].slice(0, 3) + '</span></span></div>'; }).join("") : '<div class="empty">None</div>' : '<div class="empty">Loading</div>') + '</div>';
+  $("sub").innerHTML = h;
+  if (!MN) api("money", {}).then(function(r){ MN = r.rows || []; }).catch(function(){ MN = []; }).then(function(){ if (SUB === "money" && CUR === "sub") drawMoney(); });
+}
+
+/* ---------- reading ---------- */
+var BK = null, BKF = "reading";
+var BKS = ["reading", "to be read", "in possession", "read", "dnf"];
+function drawReading(){
+  var h = '<button class="back" data-back>' + ic("back") + 'More</button><div class="sm">' + (BK ? BK.filter(function(b){ return b.status === "read"; }).length + " read" : "Loading") + '</div><div class="greet">Reading</div><div class="chips" style="margin-top:14px">' + BKS.map(function(m){ return '<button class="chip' + (BKF === m ? " on" : "") + '" data-f="' + m + '">' + m[0].toUpperCase() + m.slice(1) + '</button>'; }).join("") + '</div>';
+  var it = (BK || []).filter(function(b){ return b.status === BKF; });
+  h += BK ? it.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:14px">' + it.map(function(b){ var nx = BKS[(BKS.indexOf(b.status) + 1) % BKS.length]; return '<div class="pnl" style="padding:8px;border-radius:20px">' + (b.cover ? '<img src="' + esc(b.cover) + '" loading="lazy" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:14px;display:block">' : "") + '<div style="margin-top:8px;font-size:13px">' + esc(b.title) + '</div><div class="sm">' + esc(b.author) + (b.rating ? " " + b.rating : "") + '</div><button class="chip" data-bk="' + b.id + '" style="margin-top:8px">' + nx + '</button></div>'; }).join("") + '</div>' : '<div class="pnl" style="margin-top:14px"><div class="empty">None</div></div>' : "";
+  $("sub").innerHTML = h;
+  document.querySelectorAll("#sub [data-f]").forEach(function(b){ b.onclick = function(){ BKF = b.dataset.f; drawReading(); }; });
+  document.querySelectorAll("#sub [data-bk]").forEach(function(c){ c.onclick = function(){
+    var b = BK.filter(function(x){ return x.id === c.dataset.bk; })[0], old = b.status; b.status = BKS[(BKS.indexOf(old) + 1) % BKS.length]; drawReading();
+    api("bookStatus", { id: b.id, status: b.status }).catch(function(){ b.status = old; drawReading(); });
+  }; });
+  if (!BK) api("books", {}).then(function(r){ BK = r.books || []; }).catch(function(){ BK = []; }).then(function(){ if (SUB === "reading" && CUR === "sub") drawReading(); });
+}
 var SUB = null;
-var SUBS = { sorter: drawSorter, habits: function(){ drawHabits(); Promise.all([HAB ? null : loadHabits(), loadHabitWeek()]).then(function(){ if (SUB === "habits") drawHabits(); }); }, uni: drawUni, diary: drawDiary, saved: drawSaved, recipes: drawRecipes };
+var SUBS = { sorter: drawSorter, habits: function(){ drawHabits(); Promise.all([HAB ? null : loadHabits(), loadHabitWeek()]).then(function(){ if (SUB === "habits") drawHabits(); }); }, uni: drawUni, diary: drawDiary, saved: drawSaved, money: drawMoney, reading: drawReading, recipes: drawRecipes };
 function openSub(name){ SUB = name; go("sub"); }
 
 /* ---------- replies + more ---------- */
 function drawStatic(){
-  var groups = [["Uni", [["cap","Lecture notes","uni"],["cal","Exams","uni"],["list","Catch-up"]]], ["Plan", [["sun","Habits","habits"],["moon","Routines"],["cal","Sunday reset"]]], ["Self", [["pen","Diary","diary"],["fork","Recipes","recipes"],["home","Wardrobe","saved"]]], ["Life", [["list","Money"],["pen","Reading"],["chat","People"]]]];
+  var groups = [["Uni", [["cap","Lecture notes","uni"],["cal","Exams","uni"],["list","Catch-up"]]], ["Plan", [["sun","Habits","habits"],["moon","Routines"],["cal","Sunday reset"]]], ["Self", [["pen","Diary","diary"],["fork","Recipes","recipes"],["home","Wardrobe","saved"]]], ["Life", [["list","Money","money"],["pen","Reading","reading"],["chat","People"]]]];
   var h = '<div class="greet" style="margin-bottom:10px">More</div><div class="pnl row1" data-sub="sorter" style="cursor:pointer"><span>' + ic("sort") + 'Sorter</span></div>';
   groups.forEach(function(g){ h += '<div class="sec"><b>' + g[0] + '</b></div><div class="mg">' + g[1].map(function(x){ return '<a' + (x[2] ? ' data-sub="' + x[2] + '"' : ' class="soon"') + '><span class="ico">' + ic(x[0]) + '</span>' + x[1] + '</a>'; }).join("") + '</div>'; });
   h += '<div class="sec"><b>Settings</b></div><div class="pnl"><div class="sm">Appearance</div><div class="chips" style="margin-top:8px">' + ["auto","light","dark"].map(function(x){ return '<button class="chip' + (window.THEME_PREF === x ? " on" : "") + '" data-th="' + x + '">' + x[0].toUpperCase() + x.slice(1) + '</button>'; }).join("") + '</div></div>';
