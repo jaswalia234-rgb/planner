@@ -568,7 +568,7 @@ const OPS = {
       blocks = blocks.concat(r.results || []); if (!r.has_more) break; cursor = r.next_cursor;
     }
     const rich = (b) => { const o = b[b.type] || {}; return Array.isArray(o.rich_text) ? o.rich_text : null; };
-    const text = (rt0) => (rt0 || []).map(t => t.type === "equation" ? (t.equation || {}).expression || t.plain_text : t.plain_text || "").join("").trim();
+    const text = (rt0) => (rt0 || []).map(t => t.type === "equation" ? "$" + ((t.equation || {}).expression || t.plain_text) + "$" : t.plain_text || "").join("").trim();
     const isHead = (b) => {
       const r0 = rich(b); if (!r0 || !r0.length) return false;
       if (/^heading_/.test(b.type)) return true;
@@ -585,6 +585,7 @@ const OPS = {
         flush(); cur = { q: ht, a: [] }; continue;
       }
       if (!cur) continue;
+      if (b.type === "equation") { const ex = ((b.equation || {}).expression || "").trim(); if (ex) cur.a.push("$$" + ex + "$$"); continue; }
       const r0 = rich(b); if (!r0) continue;
       const t = text(r0); if (!t) continue;
       cur.a.push((/list_item/.test(b.type) ? "- " : "") + t);

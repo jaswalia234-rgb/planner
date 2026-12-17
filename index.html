@@ -81,6 +81,7 @@ main{flex:1;position:relative;min-width:0}
 .btnp{padding:12px 22px;border-radius:999px;background:var(--cocoa);color:var(--on)}
 .btn{padding:9px 15px;border-radius:999px;background:var(--soft);font-size:12.5px}
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 </head>
 <body>
 <div id="app">
@@ -440,11 +441,11 @@ var BKS = ["reading", "to be read", "in possession", "read", "dnf"];
 function drawReading(){
   var h = '<button class="back" data-back>' + ic("back") + 'More</button><div class="sm">' + (BK ? BK.filter(function(b){ return b.status === "read"; }).length + " read" : "Loading") + '</div><div class="greet">Reading</div><div class="chips" style="margin-top:14px">' + BKS.map(function(m){ return '<button class="chip' + (BKF === m ? " on" : "") + '" data-f="' + m + '">' + m[0].toUpperCase() + m.slice(1) + '</button>'; }).join("") + '</div>';
   var it = (BK || []).filter(function(b){ return b.status === BKF; });
-  h += BK ? it.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:14px">' + it.map(function(b){ var nx = BKS[(BKS.indexOf(b.status) + 1) % BKS.length]; return '<div class="pnl" style="padding:8px;border-radius:20px">' + (b.cover ? '<img src="' + esc(b.cover) + '" loading="lazy" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:14px;display:block">' : "") + '<div style="margin-top:8px;font-size:13px">' + esc(b.title) + '</div><div class="sm">' + esc(b.author) + (b.rating ? " " + b.rating : "") + '</div><button class="chip" data-bk="' + b.id + '" style="margin-top:8px">' + nx + '</button></div>'; }).join("") + '</div>' : '<div class="pnl" style="margin-top:14px"><div class="empty">None</div></div>' : "";
+  h += BK ? it.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:14px">' + it.map(function(b){ return '<div class="pnl" style="padding:8px;border-radius:20px">' + (b.cover ? '<img src="' + esc(b.cover) + '" loading="lazy" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:14px;display:block">' : "") + '<div style="margin-top:8px;font-size:13px">' + esc(b.title) + '</div><div class="sm">' + esc(b.author) + (b.rating ? " " + b.rating : "") + '</div><select data-bk="' + b.id + '" style="margin-top:8px;width:100%;border:0;border-radius:999px;padding:6px 10px;background:var(--bg);color:inherit;font:inherit;font-size:12px">' + BKS.map(function(x){ return '<option' + (x === b.status ? " selected" : "") + '>' + x + '</option>'; }).join("") + '</select></div>'; }).join("") + '</div>' : '<div class="pnl" style="margin-top:14px"><div class="empty">None</div></div>' : "";
   $("sub").innerHTML = h;
   document.querySelectorAll("#sub [data-f]").forEach(function(b){ b.onclick = function(){ BKF = b.dataset.f; drawReading(); }; });
-  document.querySelectorAll("#sub [data-bk]").forEach(function(c){ c.onclick = function(){
-    var b = BK.filter(function(x){ return x.id === c.dataset.bk; })[0], old = b.status; b.status = BKS[(BKS.indexOf(old) + 1) % BKS.length]; drawReading();
+  document.querySelectorAll("#sub [data-bk]").forEach(function(c){ c.onchange = function(){
+    var b = BK.filter(function(x){ return x.id === c.dataset.bk; })[0], old = b.status; b.status = c.value; drawReading();
     api("bookStatus", { id: b.id, status: b.status }).catch(function(){ b.status = old; drawReading(); });
   }; });
   if (!BK) api("books", {}).then(function(r){ BK = r.books || []; }).catch(function(){ BK = []; }).then(function(){ if (SUB === "reading" && CUR === "sub") drawReading(); });
@@ -460,6 +461,7 @@ function drawPeople(){
 }
 
 /* ---------- flashcards (inside Uni) ---------- */
+function mathify(){ var el = $("sub"); if (el && window.renderMathInElement) renderMathInElement(el, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false }); else setTimeout(function(){ if (window.renderMathInElement) mathify(); }, 600); }
 var CD = null, CDQ = [], CDI = 0, CDS = false, CDM = "list", CDC = "ST206";
 function loadCards(){ return api("cards", {}).then(function(r){ CD = r.cards || []; }).catch(function(){ CD = CD || []; }); }
 function dueCards(){ var t = dk(new Date()); return (CD || []).filter(function(c){ return c.due && c.due <= t; }); }
@@ -493,6 +495,7 @@ function drawCards(){
     $("cdMsg").textContent = "Saving";
     api("cardAdd", { q: q, a: a, course: CDC }).then(function(r){ (CD = CD || []).unshift({ id: r.id, q: q, a: a, course: CDC, due: r.due, interval: 0, reviews: 0 }); $("cdQ").value = ""; $("cdA").value = ""; $("cdMsg").textContent = "Saved"; }).catch(function(){ $("cdMsg").textContent = "Not saved"; });
   };
+  mathify();
   if (!CD) loadCards().then(function(){ if (SUB === "cards" && CUR === "sub") drawCards(); });
 }
 function ago2(iso){ var d = Math.round((new Date(iso + "T12:00") - new Date()) / 864e5); return d <= 1 ? "tomorrow" : "in " + d + " days"; }
@@ -507,6 +510,7 @@ function drawMake(){
     h += MK.sug.length ? '<div class="pnl li" style="margin-top:12px">' + MK.sug.map(function(c, i){ return '<div data-i="' + i + '" style="align-items:flex-start;cursor:pointer"><span class="c' + (MK.on[i] ? " f" : "") + '" style="margin-top:2px"></span><span style="flex:1;min-width:0"><b style="font-weight:500">' + esc(c.q) + '</b><br><span class="sm" style="white-space:pre-wrap">' + esc(c.a.length > 160 ? c.a.slice(0, 160) + "..." : c.a) + '</span></span></div>'; }).join("") + '</div><div class="chips" style="margin-top:12px"><button class="chip on" id="mkAdd">Add cards</button><span class="sm" id="mkMsg" style="align-self:center">' + esc(MK.msg) + '</span></div>' : '<div class="pnl" style="margin-top:12px"><div class="empty">No headings ending in a colon found</div></div>';
   } else if (MK.sel) h += '<div class="pnl" style="margin-top:12px"><div class="empty">Reading note</div></div>';
   $("sub").innerHTML = h;
+  mathify();
   document.querySelectorAll("#sub [data-mc]").forEach(function(b){ b.onclick = function(){ MK.course = b.dataset.mc; drawMake(); }; });
   document.querySelectorAll("#sub [data-note]").forEach(function(b){ b.onclick = function(){ pickNote(b.dataset.note); }; });
   document.querySelectorAll("#sub [data-i]").forEach(function(b){ b.onclick = function(){ MK.on[+b.dataset.i] = !MK.on[+b.dataset.i]; drawMake(); }; });
