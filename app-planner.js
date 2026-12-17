@@ -132,7 +132,7 @@ function toast(t){ var e = $("plToast"); e.textContent = t; e.classList.add("on"
 function nowMin(){ return KEY === todayKey() ? new Date().getHours() * 60 + new Date().getMinutes() : null; }
 function blockRow(it, now){
   var c = col(it.color), isNow = now != null && it.start <= now && it.end > now, past = now != null && it.end <= now;
-  var steps = it.checklist || [], done = it.kind === "todo" ? it.done : steps.length ? steps.every(function(x){ return x.checked; }) : false;
+  var steps = it.checklist || [], done = it.kind === "todo" ? it.done : steps.length ? steps.every(function(x){ return x.checked; }) : doneSet()[it.id] === 1;
   var sub = hm(it.start) + (it.end > it.start ? "–" + hm(it.end) : "") + (isNow ? ", now" : "") + (steps.length ? ", " + steps.filter(function(x){ return x.checked; }).length + " / " + steps.length : "") + (it.meta ? ", " + it.meta : "");
   return '<div class="pb' + (isNow ? " now" : "") + (done ? " done" : "") + (past ? " past" : "") + '" data-id="' + it.id + '"><div class="pip" style="background:' + c + '">' + svg(it.icon) + '</div>'
     + '<div class="pbc" style="background:' + c + (isNow ? "2e" : "1c") + '"><div class="pbt"><div class="n">' + esc(it.title) + '</div><div class="tm">' + esc(sub) + '</div></div>'
@@ -160,7 +160,7 @@ function drawDay(){
   if (cur) side += '<div class="pnl"><div class="sm">' + hm(cur.start) + "–" + hm(cur.end) + ", " + dur(cur.end - now) + ' left</div><div class="big">' + esc(cur.title) + '</div><div class="row"><button class="play" data-focus="' + cur.id + '" aria-label="Start">' + svg("play") + '</button><button class="btn" data-plus="' + cur.id + '">+15 min</button><button class="btn" data-done="' + cur.id + '">Done</button></div></div>';
   side += '<div class="sec"><b>Not planned yet</b><span class="sm">' + D.tray.length + '</span></div><div class="pnl li">' + (D.tray.length ? D.tray.slice(0, 12).map(function(td){ return '<div data-todo="' + td.id + '"><span class="c"></span><div>' + esc(td.title) + (td.meta ? '<div class="sm">' + esc(td.meta) + '</div>' : "") + '</div><span class="r btn">Plan</span></div>'; }).join("") : '<div class="empty">Nothing waiting</div>') + '</div>';
   var wide = innerWidth >= 900;
-  $("planner").innerHTML = h + (wide ? '<div class="pl-cols"><div>' + main + '</div><div>' + side + '</div></div>' : main + side) + '<button class="fab" data-act="add" aria-label="New block">' + svg("plus") + '</button>';
+  $("plMain").innerHTML = h + (wide ? '<div class="pl-cols"><div>' + main + '</div><div>' + side + '</div></div>' : main + side) + '<button class="fab" data-act="add" aria-label="New block">' + svg("plus") + '</button>';
 }
 function drawWeek(){
   var mon = mondayOf(KEY), t = todayKey();
@@ -169,10 +169,10 @@ function drawWeek(){
   for (var i = 0; i < 7; i++){
     var x = addDays(mon, i), k = dk(x), list = (D.byDay[k] || []);
     h += '<div class="wkcol' + (k === t ? " today" : "") + '"><button class="wkh" data-day="' + k + '" data-open="1">' + DN[x.getDay()].slice(0, 3) + " " + x.getDate() + '</button>'
-      + list.map(function(it){ return '<button class="wkb" data-day="' + k + '" data-open="1" style="background:' + col(it.color) + '26;border-left:0"><span>' + hm(it.start) + '</span>' + esc(it.title) + '</button>'; }).join("")
+      + list.map(function(it){ return '<button class="wkb" data-day="' + k + '" data-open="1" style="background:' + col(it.color) + '33;border-left:0"><span>' + hm(it.start) + '</span>' + esc(it.title) + '</button>'; }).join("")
       + '<button class="wkadd" data-day="' + k + '" data-addon="1">+ add</button></div>';
   }
-  $("planner").innerHTML = h + '</div>';
+  $("plMain").innerHTML = h + '</div>';
 }
 function draw(){ if (!D) return; VIEW === "week" ? drawWeek() : drawDay(); }
 
@@ -190,7 +190,7 @@ function openBlock(it){
       + '<div><span class="c" style="border-style:dashed"></span><input class="inp flat" id="stepIn" placeholder="Add a small step"></div></div>';
     if (D.tray.length) h += '<div class="sm" style="margin:12px 0 6px">Add a to-do as a step</div><div class="chips">' + D.tray.slice(0, 6).map(function(t){ return '<button class="chip" data-intoblock="' + t.id + '">' + esc(t.title) + '</button>'; }).join("") + '</div>';
   }
-  h += '<div class="sm" style="margin:16px 0 6px">Time</div><div class="chips"><input class="inp" type="time" id="bStart" value="' + hm(it.start) + '" style="width:120px"><span class="sm" style="align-self:center">to</span><input class="inp" type="time" id="bEnd" value="' + hm(it.end) + '" style="width:120px"><button class="chip" data-act="saveTime">Save time</button></div>';
+  h += '<div class="sm" style="margin:16px 0 6px">Time</div><div class="chips"><input class="inp" type="time" id="bStart" value="' + hm(it.start) + '" style="width:150px"><span class="sm" style="align-self:center">to</span><input class="inp" type="time" id="bEnd" value="' + hm(it.end) + '" style="width:150px"><button class="chip" data-act="saveTime">Save time</button></div>';
   if (it.kind === "block"){
     var p = it.preset ? presetById(it.preset) : null;
     h += '<div class="chips" style="margin-top:14px">'
@@ -336,10 +336,12 @@ function tickStep(it, i){
   var c = it.checklist[i]; c.checked = !c.checked;
   run(api("check", { id: c.id, checked: c.checked, text: c.text, block: it.id, todo: c.todo || null, dateKey: KEY === todayKey() && c.checked ? KEY : null, which: which(it.start) }).then(function(r){ if (r && r.habit) toast(r.habit + " habit ticked too"); }));
 }
+function doneSet(){ try { return JSON.parse(localStorage.getItem("planner-done-" + KEY)) || {}; } catch (e){ return {}; } }
 function markDone(id){
   var it = itemById(id); if (!it) return;
   if (it.kind === "todo") return run(api("todoDone", { id: it.id, title: it.title, dateKey: KEY === todayKey() ? KEY : null, which: which(it.start) }), "Done");
   var open = (it.checklist || []).filter(function(c){ return !c.checked; });
+  if (!(it.checklist || []).length){ var ds = doneSet(); if (ds[it.id]) delete ds[it.id]; else ds[it.id] = 1; try { localStorage.setItem("planner-done-" + KEY, JSON.stringify(ds)); } catch (e){} draw(); return; }
   if (!open.length) return toast("All steps done");
   open.forEach(function(c){ c.checked = true; }); draw();
   run(open.reduce(function(p, c){ return p.then(function(){ return api("check", { id: c.id, checked: true, text: c.text, block: it.id, dateKey: KEY === todayKey() ? KEY : null, which: which(it.start) }); }); }, Promise.resolve()), "Done");
@@ -347,7 +349,7 @@ function markDone(id){
 function toMin(v){ var p = String(v).split(":"); return +p[0] * 60 + +p[1]; }
 
 document.addEventListener("click", function(ev){
-  var root = ev.target.closest("#planner,#plSheet,#plFocus,#plOv"); if (!root) return;
+  var root = ev.target.closest("#plMain,#plSheet,#plFocus,#plOv"); if (!root) return;
   var t = ev.target.closest("button,[data-id],[data-todo],[data-pick],[data-editp]") || ev.target;
   var ds = t.dataset || {};
   if (root.id === "plOv"){ closeSheet(); return; }
@@ -358,7 +360,7 @@ document.addEventListener("click", function(ev){
   if (ds.gap){ openAdd(+ds.gap, +ds.len); return; }
   if (ds.tpl){ applyTpl(+ds.tpl); return; }
   if (ds.todo){ var td = D.tray.filter(function(x){ return x.id === ds.todo; })[0]; if (td) openTodo(td); return; }
-  if (ds.id && root.id === "planner"){ var it = itemById(ds.id); if (it) openBlock(it); return; }
+  if (ds.id && root.id === "plMain"){ var it = itemById(ds.id); if (it) openBlock(it); return; }
   if (ds.pick !== undefined && SH && SH.pick){ var f = SH.pick; f(ds.pick); return; }
   if (ds.editp !== undefined){ openPreset(+ds.editp); return; }
   // block sheet
@@ -500,8 +502,8 @@ document.addEventListener("click", function(ev){
 
 /* ---------- styles ---------- */
 var css = `
-#planner{position:relative}
-.pl-head .greet{white-space:nowrap}@media (max-width:899px){.pl-head .greet{font-size:28px}#planner{padding-bottom:80px}}
+#plMain{position:relative}
+.pl-head .greet{white-space:nowrap}@media (max-width:899px){.pl-head .greet{font-size:28px}#plMain{padding-bottom:80px}}
 .pl-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
 .pl-acts{display:flex;gap:8px;align-items:center}
 .wkstrip{display:flex;align-items:center;margin:14px -6px 10px}
@@ -531,6 +533,8 @@ var css = `
 .wkh{font-size:12px;color:var(--mu);text-align:center;padding:4px 0}.wkcol.today .wkh{color:var(--roset);font-weight:600}
 .wkb{border-radius:12px;padding:7px 6px;font-size:11px;text-align:left;line-height:1.25;overflow:hidden;word-break:break-word}.wkb span{display:block;color:var(--mu);font-size:10px}
 .wkadd{font-size:11px;color:var(--mu);padding:4px 0}
+.btn .i,.chip .i{vertical-align:-3px}.btn{display:inline-flex;align-items:center;gap:5px}
+@media (max-width:699px){.wkgrid{display:block;padding:6px 16px}.wkcol{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;padding:12px 0;border-bottom:1px solid var(--line,rgba(140,100,100,.15))}.wkcol:last-child{border-bottom:0}.wkh{width:100%;text-align:left;font-size:13px}.wkb{font-size:12.5px;padding:7px 11px;border-radius:14px}.wkb span{display:inline;margin-right:6px}}
 #plOv{position:fixed;inset:0;background:rgba(20,12,12,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
 #plOv.on{opacity:1;pointer-events:auto}
 #plSheet{position:fixed;left:0;right:0;bottom:0;max-height:88%;overflow-y:auto;background:var(--panel);border-radius:30px 30px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));z-index:41;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.9,.3,1)}
@@ -563,7 +567,7 @@ window.PLANNER = {
     if (!S){ try { applySettings(JSON.parse(lsGet("planner-settings"))); } catch (e) { applySettings(null); } }
     if (!KEY) KEY = todayKey();
     var raw = lsGet("planner-day-" + KEY); if (!D && raw){ try { build(KEY, JSON.parse(raw)); draw(); } catch (e) {} }
-    if (!D) $("planner").innerHTML = '<div class="sm">Loading</div>';
+    if (!D) $("plMain").innerHTML = '<div class="sm">Loading</div>';
     return load(KEY).then(draw, function(e){ toast(e.message); });
   },
   focus: function(id){ KEY = todayKey(); VIEW = "day"; return this.show().then(function(){ var it = itemById(id); if (it) openFocus(it); }); },

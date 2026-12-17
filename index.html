@@ -86,7 +86,7 @@ main{flex:1;position:relative;min-width:0}
  <nav id="side"></nav>
  <main>
   <section class="page" id="p-home"><div class="wrap" id="home"></div></section>
-  <section class="page" id="p-planner"><div class="wrap" id="planner"></div></section>
+  <section class="page" id="p-planner"><div class="wrap" id="plMain"></div></section>
   <section class="page" id="p-todos"><div class="wrap" id="todos"></div></section>
   <section class="page" id="p-replies"><div class="wrap" id="replies"></div></section>
   <section class="page" id="p-more"><div class="wrap" id="more"></div></section>
@@ -142,7 +142,7 @@ function go(p, hash){
   if (p === "planner"){ if (hash) PLANNER.focus(hash); else PLANNER.show(); }
   if (p === "home") loadHome();
   if (p === "todos") drawTodos();
-  history.replaceState(null, "", "#" + p);
+  history.replaceState(null, "", "#/" + p);
 }
 
 /* ---------- data ---------- */
@@ -213,9 +213,9 @@ function drawHome(){
   $("home").innerHTML = h;
   document.querySelectorAll("[data-en]").forEach(function(b){ b.onclick = function(){ lsSet("life-energy-" + dk(new Date()), b.dataset.en); drawHome(); }; });
   var wb = $("waterAdd"); if (wb) wb.onclick = function(){ lsSet("life-water-" + dk(new Date()), Math.min(8, water() + 1)); drawHome(); };
-  document.querySelectorAll("[data-focus]").forEach(function(b){ b.onclick = function(){ go("planner", b.dataset.focus); }; });
-  document.querySelectorAll("[data-open]").forEach(function(b){ b.onclick = function(){ go("planner"); }; });
-  document.querySelectorAll("[data-done]").forEach(function(c){ c.onclick = function(){ tickTodo(c); }; });
+  document.querySelectorAll("#p-home [data-focus]").forEach(function(b){ b.onclick = function(){ go("planner", b.dataset.focus); }; });
+  document.querySelectorAll("#p-home [data-open]").forEach(function(b){ b.onclick = function(){ go("planner"); }; });
+  document.querySelectorAll("#p-home [data-done]").forEach(function(c){ c.onclick = function(){ tickTodo(c); }; });
 }
 function loadHome(){
   drawHome();
@@ -269,7 +269,7 @@ function drawStatic(){
 /* ---------- start ---------- */
 function start(){
   nav(); drawStatic();
-  var p = (location.hash || "#home").slice(1);
+  var p = (location.hash || "#home").replace(/^#\/?/, "");
   go(TABS.some(function(t){ return t[0] === p; }) ? p : "home");
   var rz; addEventListener("resize", function(){ clearTimeout(rz); rz = setTimeout(function(){ if (CUR === "home") drawHome(); if (CUR === "planner") PLANNER.redraw(); }, 150); });
   document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible" && CUR === "home") loadHome(); });
