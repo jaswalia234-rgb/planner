@@ -130,44 +130,62 @@ function toast(t){ var e = $("plToast"); e.textContent = t; e.classList.add("on"
 
 /* ---------- day view ---------- */
 function nowMin(){ return KEY === todayKey() ? new Date().getHours() * 60 + new Date().getMinutes() : null; }
+function isDone(it){ var steps = it.checklist || []; return it.kind === "todo" ? !!it.done : steps.length ? steps.every(function(x){ return x.checked; }) : doneSet()[it.id] === 1; }
+function hPx(m){ return Math.round(Math.max(56, Math.min(200, m * 1.25))); }
 function blockRow(it, now){
-  var c = col(it.color), isNow = now != null && it.start <= now && it.end > now, past = now != null && it.end <= now;
-  var steps = it.checklist || [], done = it.kind === "todo" ? it.done : steps.length ? steps.every(function(x){ return x.checked; }) : doneSet()[it.id] === 1;
-  var sub = hm(it.start) + (it.end > it.start ? "–" + hm(it.end) : "") + (isNow ? ", now" : "") + (steps.length ? ", " + steps.filter(function(x){ return x.checked; }).length + " / " + steps.length : "") + (it.meta ? ", " + it.meta : "");
-  return '<div class="pb' + (isNow ? " now" : "") + (done ? " done" : "") + (past ? " past" : "") + '" data-id="' + it.id + '"><div class="pip" style="background:' + c + '">' + svg(it.icon) + '</div>'
-    + '<div class="pbc" style="background:' + c + (isNow ? "2e" : "1c") + '"><div class="pbt"><div class="n">' + esc(it.title) + '</div><div class="tm">' + esc(sub) + '</div></div>'
-    + (it.kind === "event" ? "" : '<button class="ck' + (done ? " f" : "") + '" data-done="' + it.id + '" aria-label="Done"></button>') + '</div></div>';
+  var c = col(it.color), isNow = now != null && it.start <= now && it.end > now, past = now != null && it.end <= now && !isNow;
+  var steps = it.checklist || [], done = isDone(it), len = Math.max(0, it.end - it.start), hh = hPx(len);
+  var prog = isNow ? Math.round((now - it.start) / Math.max(1, len) * 100) : 0;
+  var sub = [len ? dur(len) : hm(it.start), steps.length ? steps.filter(function(x){ return x.checked; }).length + " / " + steps.length : "", isNow ? dur(it.end - now) + " left" : "", it.kind === "event" ? "shared" : ""].filter(Boolean).join(", ");
+  var cap = it.kind === "event" ? 'background:var(--bg);box-shadow:inset 0 0 0 2px ' + c + ';color:' + c
+    : isNow ? 'background:linear-gradient(' + c + ' ' + prog + '%,' + c + '66 ' + prog + '%)' : 'background:' + c;
+  return '<div class="tr' + (isNow ? " now" : "") + (done ? " done" : "") + (past ? " past" : "") + '" data-id="' + it.id + '" style="min-height:' + hh + 'px">'
+    + '<div class="tt"><span>' + hm(it.start) + '</span>' + (len >= 60 && !it.adj ? '<span class="te">' + hm(it.end) + '</span>' : "") + '</div>'
+    + '<div class="trail"><div class="cap" style="height:' + hh + 'px;' + cap + '">' + svg(it.icon) + '</div></div>'
+    + '<div class="tx"><div class="tm">' + esc(sub) + '</div><div class="n">' + esc(it.title) + '</div></div>'
+    + (it.kind === "event" ? '<span class="ckx"></span>' : '<button class="ck' + (done ? " f" : "") + '" data-done="' + it.id + '" aria-label="Done" style="' + (done ? "background:" + c + ";border-color:" + c : "border-color:" + c) + '"></button>') + '</div>';
 }
 function gapRow(a, b){
   var m = b - a; if (m < 15) return "";
-  return '<button class="gap" data-gap="' + a + '" data-len="' + m + '">' + dur(m) + ' free' + (m >= 60 ? ", tap to add" : "") + '</button>';
+  return '<button class="tg" data-gap="' + a + '" data-len="' + m + '" style="height:' + Math.round(Math.max(40, Math.min(96, m * .5))) + 'px"><span class="tt"></span><span class="trail dash"></span><span class="tx">' + dur(m) + ' free</span></button>';
 }
-function head(small, big, plan){
-  return '<div class="pl-head"><div class="sm">' + small + '</div><div class="pl-acts"><button class="ib" data-act="add" aria-label="New block">' + svg("plus") + '</button><button class="ib" data-act="more" aria-label="More">' + svg("ellipsis") + '</button>' + (plan ? '<button class="btnp" data-act="plan">Plan my day</button>' : "") + '</div></div><div class="greet pl-big">' + big + '</div>';
+function nowRow(now){ return '<div class="tn"><span class="tt">' + hm(now) + '</span><span class="trail"><i></i></span><span class="ln"></span></div>'; }
+function head(small, big, view){
+  return '<div class="pl-head"><div class="sm">' + small + '</div><div class="pl-acts"><button class="ib" data-act="add" aria-label="New block">' + svg("plus") + '</button><button class="ib" data-act="more" aria-label="More">' + svg("ellipsis") + '</button>' + (view === "day" ? '<button class="btnp" data-act="plan">Plan my day</button>' : "") + '</div></div>'
+    + '<div class="pl-row"><div class="greet pl-big">' + big + '</div><div class="seg"><button' + (view === "day" ? ' class="on"' : ' data-act="day"') + '>Day</button><button' + (view === "week" ? ' class="on"' : ' data-act="week"') + '>Week</button></div></div>';
 }
 function drawDay(){
-  var d = kd(KEY), now = nowMin(), mon = mondayOf(KEY), t = todayKey();
-  var h = head((KEY === t ? "Today, " : "") + DN[d.getDay()], d.getDate() + " " + MN[d.getMonth()], true);
+  var d = kd(KEY), now = nowMin(), mon = mondayOf(KEY), t = todayKey(), wide = innerWidth >= 900;
+  var h = head((KEY === t ? "Today, " : "") + DN[d.getDay()], d.getDate() + " " + MN[d.getMonth()], "day");
   h += '<div class="wkstrip"><button class="wk-arr" data-day="' + dk(addDays(kd(KEY), -7)) + '" aria-label="Previous week">' + svg("chevron-left") + '</button>';
   for (var i = 0; i < 7; i++){ var x = addDays(mon, i), k = dk(x); h += '<button class="wd' + (k === KEY ? " on" : "") + (k === t ? " today" : "") + (D.dots[k] ? " dot" : "") + '" data-day="' + k + '">' + DN[x.getDay()][0] + '<b>' + x.getDate() + '</b><i></i></button>'; }
   h += '<button class="wk-arr" data-day="' + dk(addDays(kd(KEY), 7)) + '" aria-label="Next week">' + svg("chevron-right") + '</button></div>';
-  h += '<div class="chips pl-chips"><button class="chip on">Day</button><button class="chip" data-act="week">Week</button><button class="chip" data-act="focus">' + svg("clock") + 'Focus</button><button class="chip" data-act="late">Running late, +15</button><button class="chip" data-act="sweep">End of day</button></div>';
-  var tl = "", prev = null;
-  D.items.forEach(function(it){ if (prev != null) tl += gapRow(prev, it.start); tl += blockRow(it, now); prev = Math.max(prev || 0, it.end); });
-  if (!D.items.length) tl = '<div class="empty">Nothing planned</div><div class="chips" style="margin-top:10px">' + S.templates.map(function(tp, i){ return '<button class="chip" data-tpl="' + i + '">' + esc(tp.name) + '</button>'; }).join("") + '<button class="chip" data-act="copyPrev">Copy the day before</button></div>';
-  var main = '<div class="pnl tl">' + tl + '</div>';
-  if (D.allDay.length || (D.raw.classes || []).length) main += '<div class="sec"><b>Also today</b></div><div class="pnl li">' + D.allDay.map(function(a){ return '<div><span class="sm" style="width:56px">All day</span>' + esc(a.t) + '<span class="r">' + a.src + '</span></div>'; }).join("") + '</div>';
+  var top = "";
+  if (D.allDay.length) top += D.allDay.map(function(a){ return '<span class="ad">' + esc(a.t) + '</span>'; }).join("");
+  if (!wide && D.tray.length) top += '<button class="ad todo" data-act="tray">' + D.tray.length + ' to plan</button>';
+  var tl = "", prev = null, nowPut = now == null;
+  D.items.forEach(function(it, ix){
+    it.adj = !!(D.items[ix + 1] && D.items[ix + 1].start === it.end);
+    if (!nowPut && now < it.start){ if (prev != null) tl += gapRow(prev, now); tl += nowRow(now); nowPut = true; prev = Math.max(prev || 0, now); }
+    if (!nowPut && now >= it.start && now < it.end) nowPut = true;
+    if (prev != null) tl += gapRow(prev, it.start); tl += blockRow(it, now); prev = Math.max(prev || 0, it.end);
+  });
+  if (!nowPut && D.items.length) tl += gapRow(prev, now) + nowRow(now);
+  if (!D.items.length) tl = '<div class="tempty"><div class="sm">Nothing planned</div><div class="chips" style="margin-top:10px">' + S.templates.map(function(tp, i){ return '<button class="chip" data-tpl="' + i + '">' + esc(tp.name) + '</button>'; }).join("") + '<button class="chip" data-act="copyPrev">Copy the day before</button></div></div>';
+  var main = (top ? '<div class="adrow">' + top + '</div>' : "") + '<div class="tl2">' + tl + '</div>';
   var cur = D.items.filter(function(i){ return now != null && i.start <= now && i.end > now && i.kind !== "event"; })[0];
   var side = "";
   if (cur) side += '<div class="pnl"><div class="sm">' + hm(cur.start) + "–" + hm(cur.end) + ", " + dur(cur.end - now) + ' left</div><div class="big">' + esc(cur.title) + '</div><div class="row"><button class="play" data-focus="' + cur.id + '" aria-label="Start">' + svg("play") + '</button><button class="btn" data-plus="' + cur.id + '">+15 min</button><button class="btn" data-done="' + cur.id + '">Done</button></div></div>';
   side += '<div class="sec"><b>Not planned yet</b><span class="sm">' + D.tray.length + '</span></div><div class="pnl li">' + (D.tray.length ? D.tray.slice(0, 12).map(function(td){ return '<div data-todo="' + td.id + '"><span class="c"></span><div>' + esc(td.title) + (td.meta ? '<div class="sm">' + esc(td.meta) + '</div>' : "") + '</div><span class="r btn">Plan</span></div>'; }).join("") : '<div class="empty">Nothing waiting</div>') + '</div>';
-  var wide = innerWidth >= 900;
-  $("plMain").innerHTML = h + (wide ? '<div class="pl-cols"><div>' + main + '</div><div>' + side + '</div></div>' : main + side);
+  $("plMain").innerHTML = h + (wide ? '<div class="pl-cols"><div>' + main + '</div><div>' + side + '</div></div>' : main);
+}
+function openTray(){
+  listSheet("To plan", "", D.tray.map(function(td){ return [td.id, td.title]; }), function(id){ var td = D.tray.filter(function(x){ return x.id === id; })[0]; if (td) openTodo(td); });
 }
 function drawWeek(){
   var mon = mondayOf(KEY), t = todayKey();
-  var h = head(mon.getDate() + " " + MN[mon.getMonth()].slice(0, 3) + " to " + addDays(mon, 6).getDate() + " " + MN[addDays(mon, 6).getMonth()].slice(0, 3), "Week", false)
-    + '<div class="chips pl-chips"><button class="chip" data-act="day">Day</button><button class="chip on">Week</button><button class="chip" data-day="' + dk(addDays(mon, -7)) + '" data-wk="1">' + svg("chevron-left") + '</button><button class="chip" data-day="' + t + '" data-wk="1">This week</button><button class="chip" data-day="' + dk(addDays(mon, 7)) + '" data-wk="1">' + svg("chevron-right") + '</button></div><div class="pnl wkgrid">';
+  var h = head(mon.getDate() + " " + MN[mon.getMonth()].slice(0, 3) + " to " + addDays(mon, 6).getDate() + " " + MN[addDays(mon, 6).getMonth()].slice(0, 3), "Week", "week")
+    + '<div class="chips pl-chips"><button class="chip" data-day="' + dk(addDays(mon, -7)) + '" data-wk="1">' + svg("chevron-left") + '</button><button class="chip" data-day="' + t + '" data-wk="1">This week</button><button class="chip" data-day="' + dk(addDays(mon, 7)) + '" data-wk="1">' + svg("chevron-right") + '</button></div><div class="pnl wkgrid">';
   for (var i = 0; i < 7; i++){
     var x = addDays(mon, i), k = dk(x), list = (D.byDay[k] || []);
     h += '<div class="wkcol' + (k === t ? " today" : "") + '"><button class="wkh" data-day="' + k + '" data-open="1">' + DN[x.getDay()].slice(0, 3) + " " + x.getDate() + '</button>'
@@ -272,7 +290,9 @@ function openSweep(){
     + '<div class="row" style="margin-top:16px">' + (out.length ? '<button class="btnp" data-act="swOk">Move to tomorrow</button>' : "") + '<button class="btn" data-act="close">Not now</button></div>');
 }
 function openMenu(){
-  listSheet("Planner", "", [["presets", "Presets"], ["tpls", "Day templates"], ["copyTo", "Copy this day to"], ["saveTpl", "Save this day as a template"], ["lect", S.hideLectures ? "Show lectures" : "Hide lectures"], ["sweep", "End of day review"]], function(v){
+  listSheet("Planner", "", [["late", "Running late, push everything 15 min"], ["focus", "Focus on the current block"], ["sweep", "End of day review"], ["presets", "Presets"], ["tpls", "Day templates"], ["copyTo", "Copy this day to"], ["saveTpl", "Save this day as a template"], ["lect", S.hideLectures ? "Show lectures" : "Hide lectures"]], function(v){
+    if (v === "late"){ closeSheet(); return late(); }
+    if (v === "focus"){ closeSheet(); var fc = D.items.filter(function(i){ var n = nowMin(); return n != null && i.start <= n && i.end > n && i.kind !== "event"; })[0]; return fc ? openFocus(fc) : toast("Nothing on now"); }
     if (v === "presets") return openPresets();
     if (v === "tpls") return listSheet("Day templates", "Tap one to add its blocks to this day", S.templates.map(function(t, i){ return ["t" + i, t.name + ", " + t.blocks.length + " blocks"]; }).concat([["del", "Delete a template"]]), function(x){
       if (x === "del") return listSheet("Delete a template", "", S.templates.map(function(t, i){ return [String(i), t.name]; }), function(i){ S.templates.splice(+i, 1); closeSheet(); run(saveSettings(), "Template deleted"); });
@@ -404,6 +424,7 @@ document.addEventListener("click", function(ev){
     case "week": VIEW = "week"; load(KEY).then(draw); draw(); break;
     case "day": VIEW = "day"; draw(); break;
     case "more": openMenu(); break;
+    case "tray": openTray(); break;
     case "sweep": openSweep(); break;
     case "late": late(); break;
     case "copyPrev": copyPrev(); break;
@@ -510,8 +531,28 @@ var css = `
 .pl-acts .btnp{white-space:nowrap;padding:11px 18px}
 .pnl .chip{background:var(--soft)}
 .sec{align-items:baseline}
-.pl-head{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:42px;margin-top:-13px}.pl-big+.pl-chips{margin-top:10px}
+.pl-head{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:42px;margin-top:-13px}.pl-row+.pl-chips{margin-top:10px}
 .pl-acts{display:flex;gap:8px;align-items:center}
+.pl-row{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.seg{display:flex;background:var(--soft);border-radius:999px;padding:3px;flex:none;margin-bottom:6px}.seg button{padding:7px 14px;border-radius:999px;font-size:13px;color:var(--mu)}.seg button.on{background:var(--panel);color:var(--tx);box-shadow:0 1px 4px rgba(40,20,20,.12)}
+.adrow{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 14px}.ad{font-size:12.5px;padding:7px 13px;border-radius:999px;background:var(--soft);color:var(--tx)}.ad.todo{background:var(--cocoa);color:var(--on)}
+.tl2{position:relative;padding:4px 0 10px}
+.tr,.tg,.tn{display:grid;grid-template-columns:46px 52px 1fr 34px;align-items:stretch;width:100%;text-align:left}
+.tr{cursor:pointer;margin:3px 0}
+.tt{font-size:12px;color:var(--mu);display:flex;flex-direction:column;justify-content:space-between;padding:6px 0;font-variant-numeric:tabular-nums}
+.trail{position:relative;display:flex;justify-content:center}
+.cap{width:44px;border-radius:999px;display:grid;place-items:center;color:#FBF3F3;position:relative;z-index:1}
+.cap svg.i{width:19px;height:19px}
+.tx{align-self:center;padding:0 6px 0 12px;min-width:0}.tx .n{font-weight:500;font-size:15.5px;line-height:1.3}.tx .tm{font-size:12px;color:var(--mu);margin-bottom:1px}
+.tr .ck,.tr .ckx{align-self:center;justify-self:end;width:26px;height:26px;border-radius:50%;border:2px solid var(--rose)}.tr .ckx{border:0}
+.tr.done .n{text-decoration:line-through;color:var(--mu)}.tr.past:not(.done) .cap{opacity:.55}
+.tr.now .tm{color:var(--roset)}.tr.now .tt span:first-child{color:var(--roset);font-weight:600}
+.tg .trail::before{content:"";position:absolute;top:0;bottom:0;left:50%;border-left:2px dotted var(--line)}
+.tg .tx{font-size:12.5px;color:var(--mu)}
+.tn{height:18px;align-items:center;margin:2px 0}.tn .tt{color:var(--roset);font-weight:600;padding:0}.tn .trail i{width:10px;height:10px;border-radius:50%;background:var(--roset);z-index:2}.tn .ln{grid-column:3 / 5;height:2px;background:var(--roset);border-radius:2px;margin-left:-26px}
+.tempty{padding:20px 4px}
+@media (min-width:900px){.tr,.tg,.tn{grid-template-columns:56px 60px 1fr 40px}.tx .n{font-size:16px}}
+
 .wkstrip{display:flex;align-items:center;margin:14px -6px 10px}
 .wk-arr{width:26px;display:grid;place-items:center;color:var(--mu)}
 .wd{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mu);padding:4px 0}
@@ -580,4 +621,10 @@ window.PLANNER = {
   redraw: draw
 };
 setInterval(function(){ if (D && !busy && VIEW === "day" && KEY === todayKey() && !$("plSheet").classList.contains("on") && document.getElementById("p-planner").classList.contains("on")) draw(); }, 60000);
+(function(){
+  var sx = null, sy = 0;
+  document.addEventListener("touchstart", function(e){ if (!e.target.closest || !e.target.closest("#plMain") || VIEW !== "day" || e.target.closest(".wkstrip")) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener("touchend", function(e){ if (sx == null) return; var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5){ KEY = dk(addDays(kd(KEY), dx < 0 ? 1 : -1)); draw(); load(KEY).then(draw); } }, { passive: true });
+})();
+
 })();
