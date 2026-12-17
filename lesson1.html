@@ -15,6 +15,9 @@ canvas{width:100%;height:260px;background:#fff;border:2px solid #e6c9c5;border-r
 <script>
 const LET=[["ਮ","ma","m as in mum"],["ਹ","ha","h as in hat"],["ਨ","na","n as in no"],["ਸ","sa","s as in sun"],["ਅ","a","a as in about"]];
 const WORDS=[["ਮਾਂ","maa","mum"],["ਹਾਂ","haan","yes"],["ਨਾ","naa","no"]];
+const DEV={"ਮ":"म","ਹ":"ह","ਨ":"न","ਸ":"स","ਅ":"अ","ਾ":"आ","ਮਾਂ":"माँ","ਹਾਂ":"हाँ","ਨਾ":"ना","ਮੈਂ":"मैं","ਥੱਕ":"थक्क","ਗਈ":"गई","ਆਂ":"आं"};
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.split(' ').map(w=>DEV[w]||w).join(' '));u.lang='hi-IN';u.rate=.8;const v=speechSynthesis.getVoices().find(v=>/hi[-_]IN/.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+const spk=t=>`<button style="width:auto;padding:8px 18px;margin:0 auto;display:block" onclick="say('${t}')">Hear it</button>`;
 const sh=a=>[...a].sort(()=>Math.random()-.5);let S=[],i=0,wrong=0,m=document.getElementById('m');
 S.push({t:'intro'});
 LET.forEach(l=>{S.push({t:'learn',l});S.push({t:'trace',l})});
@@ -23,6 +26,7 @@ WORDS.forEach(w=>S.push({t:'word',w}));
 const Q=[];
 LET.forEach(l=>{Q.push({t:'mc',q:"Which letter is '"+l[1]+"'?",opts:LET.map(x=>x[0]),ans:l[0],g:1});Q.push({t:'mc',q:"Say this letter's name",show:l[0],opts:LET.map(x=>x[1]),ans:l[1]})});
 WORDS.forEach(w=>{Q.push({t:'mc',q:"What does this word mean?",show:w[0],opts:WORDS.map(x=>x[2]),ans:w[2]});Q.push({t:'mc',q:"Which word says '"+w[2]+"'?",opts:WORDS.map(x=>x[0]),ans:w[0],g:1}) });
+LET.forEach(l=>Q.push({t:'mc',q:"Listen. Which letter is it?",aud:l[0],opts:LET.map(x=>x[0]),ans:l[0],g:1}));WORDS.forEach(w=>Q.push({t:'mc',q:"Listen. Which word is it?",aud:w[0],opts:WORDS.map(x=>x[0]),ans:w[0],g:1}));
 S.push(...sh(Q));
 S.push({t:'match'});
 S.push({t:'build',words:["ਮੈਂ","ਥੱਕ","ਗਈ","ਆਂ"],rom:"main thak gayi aan",en:"I'm tired",pre:true});
@@ -30,12 +34,12 @@ S.push({t:'end'});
 const bar=()=>document.getElementById('fill').style.width=(100*i/S.length)+'%';
 function next(){i++;render()}
 function render(){bar();const s=S[i];
-if(s.t=='intro')m.innerHTML=`<div class="mid">You can already say it.<br>Now you read it.</div><p class="sub">About 10 minutes. You will learn 5 letters, 1 vowel, 3 words, then read a full sentence you say every day.</p><button class="go" onclick="next()">Start</button>`;
-if(s.t=='learn')m.innerHTML=`<p class="tag">New letter</p><div class="big">${s.l[0]}</div><p class="sub"><b>${s.l[1]}</b><br>${s.l[2]}</p><button class="go" onclick="next()">Now trace it</button>`;
+if(s.t=='intro')m.innerHTML=`<div class="mid">You can already say it.<br>Now you read it.</div><p class="sub">Sound on. Voice is the Hindi voice on your phone, which is close but not exact Punjabi.</p><p class="sub">About 10 minutes. You will learn 5 letters, 1 vowel, 3 words, then read a full sentence you say every day.</p><button class="go" onclick="next()">Start</button>`;
+if(s.t=='learn')m.innerHTML=`<p class="tag">New letter</p><div class="big">${s.l[0]}</div><p class="sub"><b>${s.l[1]}</b><br>${s.l[2]}</p>${spk(s.l[0])}<button class="go" onclick="next()">Now trace it</button>`;say(s.l[0]);
 if(s.t=='trace'){m.innerHTML=`<p class="tag">Trace the letter with your finger</p><canvas id="c"></canvas><button class="go" onclick="next()">Done</button><button onclick="trace(document.getElementById('c'),'${s.l[0]}')">Clear</button>`;trace(document.getElementById('c'),s.l[0])}
-if(s.t=='vowel')m.innerHTML=`<p class="tag">New vowel</p><div class="big">ਾ</div><p class="sub"><b>kanna</b><br>makes the sound "aa". It sits after a letter.</p><div class="mid">ਮ + ਾ = ਮਾ</div><p class="sub">maa</p><button class="go" onclick="next()">Next</button>`;
-if(s.t=='word')m.innerHTML=`<p class="tag">Read this word</p><div class="big" style="font-size:80px">${s.w[0]}</div><p class="sub" id="r" style="opacity:0"><b>${s.w[1]}</b><br>${s.w[2]}</p><button onclick="document.getElementById('r').style.opacity=1;this.remove()">Tap to check</button><button class="go" onclick="next()">Next</button>`;
-if(s.t=='mc')m.innerHTML=`<p class="q">${s.q}</p>${s.show?`<div class="big" style="font-size:64px">${s.show}</div>`:''}<div id="o">${sh(sh(s.opts.filter(x=>x!=s.ans)).slice(0,3).concat(s.ans)).map(o=>`<button class="${s.g?'gur':''}" onclick="pick(this,'${o}')">${o}</button>`).join('')}</div><div class="fb" id="f"></div>`;
+if(s.t=='vowel')m.innerHTML=`<p class="tag">New vowel</p><div class="big">ਾ</div><p class="sub"><b>kanna</b><br>makes the sound "aa". It sits after a letter.</p><div class="mid">ਮ + ਾ = ਮਾ</div><p class="sub">maa</p>${spk('ਮਾਂ')}<button class="go" onclick="next()">Next</button>`;
+if(s.t=='word')m.innerHTML=`<p class="tag">Read this word</p><div class="big" style="font-size:80px">${s.w[0]}</div><p class="sub" id="r" style="opacity:0"><b>${s.w[1]}</b><br>${s.w[2]}</p>${spk(s.w[0])}<button onclick="document.getElementById('r').style.opacity=1;this.remove()">Tap to check</button><button class="go" onclick="next()">Next</button>`;say(s.w[0]);
+if(s.t=='mc')m.innerHTML=`<p class="q">${s.q}</p>${s.show?`<div class="big" style="font-size:64px">${s.show}</div>`:''}${s.aud?spk(s.aud):''}<div id="o">${sh(sh(s.opts.filter(x=>x!=s.ans)).slice(0,3).concat(s.ans)).map(o=>`<button class="${s.g?'gur':''}" onclick="pick(this,'${o}')">${o}</button>`).join('')}</div><div class="fb" id="f"></div>`;if(s.show)say(s.show);if(s.aud)say(s.aud);
 if(s.t=='match')match(s);
 if(s.t=='build')build(s);
 if(s.t=='end')m.innerHTML=`<div class="mid">Lesson 1 done</div><p class="sub">You read ਮੈਂ ਥੱਕ ਗਈ ਆਂ. ${wrong} wrong answers.</p><button class="go" onclick="location.reload()">Do it again</button>`;
@@ -49,9 +53,9 @@ m.innerHTML=`<p class="q">Match each letter to its sound</p><div class="row"><di
 const A=document.getElementById('a'),B=document.getElementById('b');
 pairs.forEach(p=>{const x=document.createElement('button');x.className='gur';x.textContent=p[0];x.onclick=()=>{[...A.children].forEach(c=>c.classList.remove('sel'));x.classList.add('sel');sel=p};A.appendChild(x)});
 sh(pairs).forEach(p=>{const y=document.createElement('button');y.textContent=p[1];y.style.padding='22px';y.onclick=()=>{if(!sel)return;if(sel==p){[...A.children].find(c=>c.textContent==p[0]).classList.add('ok');[...A.children].find(c=>c.textContent==p[0]).disabled=true;y.classList.add('ok');y.disabled=true;sel=null;if(++done==pairs.length)setTimeout(next,600)}else{wrong++;y.classList.add('no');setTimeout(()=>y.classList.remove('no'),400)}};B.appendChild(y)})}
-function build(s){m.innerHTML=`<p class="q">Build the sentence you say when you're tired: "${s.en}"</p><div id="ans"></div><div id="tiles"></div><div class="fb" id="f"></div><button class="go" onclick="chk()">Check</button>`;
+function build(s){m.innerHTML=`<p class="q">Build the sentence you say when you're tired: "${s.en}"</p><div id="ans"></div><div id="tiles"></div>${spk('ਮੈਂ ਥੱਕ ਗਈ ਆਂ')}<div class="fb" id="f"></div><button class="go" onclick="chk()">Check</button>`;
 const T=document.getElementById('tiles'),A=document.getElementById('ans');
 sh(s.words).forEach(w=>{const b=document.createElement('button');b.textContent=w;b.onclick=()=>{(b.parentNode==T?A:T).appendChild(b)};T.appendChild(b)});
-window.chk=()=>{const g=[...A.children].map(b=>b.textContent).join(' ');if(g==s.words.join(' ')){document.getElementById('f').innerHTML='Correct: <b>'+s.rom+'</b>';setTimeout(next,1400)}else{wrong++;document.getElementById('f').textContent='Not quite. Check the order.'}}}
+window.chk=()=>{const g=[...A.children].map(b=>b.textContent).join(' ');if(g==s.words.join(' ')){document.getElementById('f').innerHTML='Correct: <b>'+s.rom+'</b>';say(s.words.join(' '));setTimeout(next,1400)}else{wrong++;document.getElementById('f').textContent='Not quite. Check the order.'}}}
 render();
 </script></body></html>
