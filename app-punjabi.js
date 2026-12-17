@@ -29,15 +29,15 @@ function nextNew(){
 function due(){ var t = today(); return ITEMS.filter(function(i){ var c = S.cards[i.id]; return c && c.due <= t; }); }
 function addDays(n){ var d = new Date(); d.setDate(d.getDate() + n); return dk(d); }
 function spk(i){ return '<button class="chip" data-say="' + esc(i.a) + '" style="margin-top:10px">Hear it</button>'; }
-function front(i){ return i.t === "l" ? '<div style="font-size:84px;line-height:1.1;font-family:Fraunces,serif">' + i.a + '</div>' : '<div class="big">' + esc(i.c) + '</div>'; }
-function back(i){ return i.t === "l" ? '<div class="big">' + esc(i.b) + '</div><div class="sm" style="margin-top:6px">' + esc(i.c) + '</div>' : '<div style="font-size:30px;font-family:Fraunces,serif">' + i.a + '</div><div class="big" style="margin-top:6px">' + esc(i.b) + '</div>'; }
+function front(i){ return i.t === "l" ? '<div style="font-size:84px;line-height:1.1;font-family:Playfair Display,serif">' + i.a + '</div>' : '<div class="big">' + esc(i.c) + '</div>'; }
+function back(i){ return i.t === "l" ? '<div class="big">' + esc(i.b) + '</div><div class="sm" style="margin-top:6px">' + esc(i.c) + '</div>' : '<div style="font-size:30px;font-family:Playfair Display,serif">' + i.a + '</div><div class="big" style="margin-top:6px">' + esc(i.b) + '</div>'; }
 function draw(){
   var h = '<button class="back" data-back>' + ic("back") + 'More</button>';
   if (M === "learn"){
     var i = LN[LI];
     h += '<div class="sm">' + (i ? (LI + 1) + " / " + LN.length : "Done") + '</div><div class="greet">New</div>';
     if (!i) h += '<div class="pnl" style="margin-top:16px"><div class="empty">Added to your cards</div></div><div class="chips" style="margin-top:12px"><button class="chip on" data-m="home">Back</button></div>';
-    else h += '<div class="pnl" style="margin-top:16px;min-height:220px;text-align:center"><div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:10px">' + (i.t === "l" ? front(i) : '<div style="font-size:30px;font-family:Fraunces,serif">' + i.a + '</div>') + (i.t === "l" ? "" : '<div class="big">' + esc(i.b) + '</div>') + (i.t === "l" ? '<div class="big">' + esc(i.b) + '</div>' : "") + '<div class="sm">' + esc(i.c) + '</div>' + spk(i) + '</div></div><div class="chips" style="margin-top:12px"><button class="chip on" id="paNext">Got it</button></div>';
+    else h += '<div class="pnl" style="margin-top:16px;min-height:220px;text-align:center"><div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:10px">' + (i.t === "l" ? front(i) : '<div style="font-size:30px;font-family:Playfair Display,serif">' + i.a + '</div>') + (i.t === "l" ? "" : '<div class="big">' + esc(i.b) + '</div>') + (i.t === "l" ? '<div class="big">' + esc(i.b) + '</div>' : "") + '<div class="sm">' + esc(i.c) + '</div>' + spk(i) + '</div></div><div class="chips" style="margin-top:12px"><button class="chip on" id="paNext">Got it</button></div>';
   } else if (M === "review"){
     var c = Q[QI];
     h += '<div class="sm">' + (c ? (QI + 1) + " / " + Q.length : "Done") + '</div><div class="greet">Review</div>';
