@@ -446,13 +446,22 @@ function drawReading(){
   }; });
   if (!BK) api("books", {}).then(function(r){ BK = r.books || []; }).catch(function(){ BK = []; }).then(function(){ if (SUB === "reading" && CUR === "sub") drawReading(); });
 }
+
+/* ---------- people (from the reply queue) ---------- */
+var PE = null;
+function drawPeople(){
+  var h = '<button class="back" data-back>' + ic("back") + 'More</button><div class="sm">' + (PE ? PE.length + " people" : "Loading") + '</div><div class="greet">People</div><div class="sec"><b>Longest since a message</b></div>';
+  h += '<div class="pnl li">' + (PE ? PE.length ? PE.slice(0, 40).map(function(r){ return '<div><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.person) + '</span><span class="r sm">' + esc(r.app) + ", " + ago(r.last) + '</span></div>'; }).join("") : '<div class="empty">None</div>' : '<div class="empty">Loading</div>') + '</div>';
+  $("sub").innerHTML = h;
+  if (!PE) api("people", {}).then(function(r){ PE = r.people || []; }).catch(function(){ PE = []; }).then(function(){ if (SUB === "people" && CUR === "sub") drawPeople(); });
+}
 var SUB = null;
-var SUBS = { sorter: drawSorter, habits: function(){ drawHabits(); Promise.all([HAB ? null : loadHabits(), loadHabitWeek()]).then(function(){ if (SUB === "habits") drawHabits(); }); }, uni: drawUni, diary: drawDiary, saved: drawSaved, money: drawMoney, reading: drawReading, recipes: drawRecipes };
+var SUBS = { sorter: drawSorter, habits: function(){ drawHabits(); Promise.all([HAB ? null : loadHabits(), loadHabitWeek()]).then(function(){ if (SUB === "habits") drawHabits(); }); }, uni: drawUni, diary: drawDiary, saved: drawSaved, money: drawMoney, reading: drawReading, people: drawPeople, recipes: drawRecipes };
 function openSub(name){ SUB = name; go("sub"); }
 
 /* ---------- replies + more ---------- */
 function drawStatic(){
-  var groups = [["Uni", [["cap","Lecture notes","uni"],["cal","Exams","uni"],["list","Catch-up"]]], ["Plan", [["sun","Habits","habits"],["moon","Routines"],["cal","Sunday reset"]]], ["Self", [["pen","Diary","diary"],["fork","Recipes","recipes"],["home","Wardrobe","saved"]]], ["Life", [["list","Money","money"],["pen","Reading","reading"],["chat","People"]]]];
+  var groups = [["Uni", [["cap","Lecture notes","uni"],["cal","Exams","uni"]]], ["Plan", [["sun","Habits","habits"]]], ["Self", [["pen","Diary","diary"],["fork","Recipes","recipes"],["home","Wardrobe","saved"]]], ["Life", [["list","Money","money"],["pen","Reading","reading"],["chat","People","people"]]]];
   var h = '<div class="greet" style="margin-bottom:10px">More</div><div class="pnl row1" data-sub="sorter" style="cursor:pointer"><span>' + ic("sort") + 'Sorter</span></div>';
   groups.forEach(function(g){ h += '<div class="sec"><b>' + g[0] + '</b></div><div class="mg">' + g[1].map(function(x){ return '<a' + (x[2] ? ' data-sub="' + x[2] + '"' : ' class="soon"') + '><span class="ico">' + ic(x[0]) + '</span>' + x[1] + '</a>'; }).join("") + '</div>'; });
   h += '<div class="sec"><b>Settings</b></div><div class="pnl"><div class="sm">Appearance</div><div class="chips" style="margin-top:8px">' + ["auto","light","dark"].map(function(x){ return '<button class="chip' + (window.THEME_PREF === x ? " on" : "") + '" data-th="' + x + '">' + x[0].toUpperCase() + x.slice(1) + '</button>'; }).join("") + '</div></div>';

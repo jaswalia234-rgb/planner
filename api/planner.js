@@ -517,6 +517,12 @@ const OPS = {
     if (!["read", "to be read", "dnf", "reading", "in possession"].includes(a.status)) throw new Error("bad status");
     await notion(`pages/${a.id}`, "PATCH", { properties: { status: { select: { name: a.status } } } }); return {};
   },
+  async people(a) {
+    const pages = await queryAll(DB.replies, { sorts: [{ property: "received", direction: "descending" }] }, 5);
+    const m = {};
+    pages.forEach(p => { const pr = p.properties || {}, name = firstTitle(pr).trim(), at = pr.received && pr.received.date ? pr.received.date.start : null; if (!name || !at) return; const k = name.toLowerCase(); if (!m[k]) m[k] = { person: name, app: txt(pr.app), last: at, n: 0 }; m[k].n++; if (at > m[k].last) { m[k].last = at; m[k].app = txt(pr.app); } });
+    return { people: Object.values(m).sort((x, y) => x.last < y.last ? -1 : 1) };
+  },
   async ping() { await notion(`databases/${DB.planner}`); return { ok: true }; }
 };
 
