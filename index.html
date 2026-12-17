@@ -403,13 +403,25 @@ function drawRecipes(){
   }; });
   if (!RC) api("recipes", {}).then(function(r){ RC = r; }).catch(function(){ RC = { items: [], saved: [] }; }).then(function(){ if (SUB === "recipes" && CUR === "sub") drawRecipes(); });
 }
+
+/* ---------- saved (sorted pictures per list) ---------- */
+var SV = {}, SVL = "Outfits";
+function drawSaved(){
+  var ls = ["Outfits","Shopping","Events","Places","Brain stack","Favourite"], it = SV[SVL];
+  var h = '<button class="back" data-back>' + ic("back") + 'More</button><div class="sm">' + (it ? it.length + " saved" : "Loading") + '</div><div class="greet">Saved</div><div class="chips" style="margin-top:14px">' + ls.map(function(m){ return '<button class="chip' + (SVL === m ? " on" : "") + '" data-l="' + m + '">' + m + '</button>'; }).join("") + '</div>';
+  h += it ? it.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:14px">' + it.map(function(r){ return '<div class="pnl" style="padding:8px;border-radius:20px">' + (r.pic ? '<a href="' + esc(r.pic) + '" target="_blank" rel="noopener"><img src="' + esc(r.pic) + '" loading="lazy" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;display:block"></a>' : "") + '<div style="display:flex;align-items:center;gap:8px;margin-top:8px"><span class="sm" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.title) + '</span><span class="c" data-sd="' + r.id + '" style="width:20px;height:20px;border-radius:50%;border:2px solid var(--rose);flex:none"></span></div></div>'; }).join("") + '</div>' : '<div class="pnl" style="margin-top:14px"><div class="empty">None</div></div>' : "";
+  $("sub").innerHTML = h;
+  document.querySelectorAll("#sub [data-l]").forEach(function(b){ b.onclick = function(){ SVL = b.dataset.l; drawSaved(); }; });
+  document.querySelectorAll("#sub [data-sd]").forEach(function(c){ c.onclick = function(){ var id = c.dataset.sd; SV[SVL] = SV[SVL].filter(function(x){ return x.id !== id; }); drawSaved(); api("savedDone", { id: id }).catch(function(){}); }; });
+  if (!it){ var l = SVL; api("savedList", { list: l }).then(function(r){ SV[l] = r.items || []; }).catch(function(){ SV[l] = []; }).then(function(){ if (SUB === "saved" && CUR === "sub") drawSaved(); }); }
+}
 var SUB = null;
-var SUBS = { sorter: drawSorter, habits: function(){ drawHabits(); Promise.all([HAB ? null : loadHabits(), loadHabitWeek()]).then(function(){ if (SUB === "habits") drawHabits(); }); }, uni: drawUni, diary: drawDiary, recipes: drawRecipes };
+var SUBS = { sorter: drawSorter, habits: function(){ drawHabits(); Promise.all([HAB ? null : loadHabits(), loadHabitWeek()]).then(function(){ if (SUB === "habits") drawHabits(); }); }, uni: drawUni, diary: drawDiary, saved: drawSaved, recipes: drawRecipes };
 function openSub(name){ SUB = name; go("sub"); }
 
 /* ---------- replies + more ---------- */
 function drawStatic(){
-  var groups = [["Uni", [["cap","Lecture notes","uni"],["cal","Exams","uni"],["list","Catch-up"]]], ["Plan", [["sun","Habits","habits"],["moon","Routines"],["cal","Sunday reset"]]], ["Self", [["pen","Diary","diary"],["fork","Recipes","recipes"],["home","Wardrobe"]]], ["Life", [["list","Money"],["pen","Reading"],["chat","People"]]]];
+  var groups = [["Uni", [["cap","Lecture notes","uni"],["cal","Exams","uni"],["list","Catch-up"]]], ["Plan", [["sun","Habits","habits"],["moon","Routines"],["cal","Sunday reset"]]], ["Self", [["pen","Diary","diary"],["fork","Recipes","recipes"],["home","Wardrobe","saved"]]], ["Life", [["list","Money"],["pen","Reading"],["chat","People"]]]];
   var h = '<div class="greet" style="margin-bottom:10px">More</div><div class="pnl row1" data-sub="sorter" style="cursor:pointer"><span>' + ic("sort") + 'Sorter</span></div>';
   groups.forEach(function(g){ h += '<div class="sec"><b>' + g[0] + '</b></div><div class="mg">' + g[1].map(function(x){ return '<a' + (x[2] ? ' data-sub="' + x[2] + '"' : ' class="soon"') + '><span class="ico">' + ic(x[0]) + '</span>' + x[1] + '</a>'; }).join("") + '</div>'; });
   h += '<div class="sec"><b>Settings</b></div><div class="pnl"><div class="sm">Appearance</div><div class="chips" style="margin-top:8px">' + ["auto","light","dark"].map(function(x){ return '<button class="chip' + (window.THEME_PREF === x ? " on" : "") + '" data-th="' + x + '">' + x[0].toUpperCase() + x.slice(1) + '</button>'; }).join("") + '</div></div>';

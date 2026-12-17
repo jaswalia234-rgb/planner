@@ -495,6 +495,13 @@ const OPS = {
     return { items, saved };
   },
   async recipeMade(a) { await notion(`pages/${a.id}`, "PATCH", { properties: { "made?": { checkbox: !!a.made } } }); return {}; },
+  async savedList(a) {
+    const lists = ["Outfits", "Shopping", "Events", "Places", "Brain stack", "Favourite", "Recipes"];
+    const list = lists.includes(a.list) ? a.list : "Outfits";
+    const pages = await queryAll(DB.sorted, { filter: { and: [{ property: "list", select: { equals: list } }, { property: "done", checkbox: { equals: false } }] }, sorts: [{ property: "added", direction: "descending" }] }, 2);
+    return { items: pages.map(p => { const pr = p.properties || {}, f = ((pr.picture || {}).files || [])[0]; return { id: p.id, title: firstTitle(pr).trim(), added: pr.added && pr.added.date ? pr.added.date.start : null, pic: f ? ((f.file || f.external || {}).url || "") : "", url: p.url }; }) };
+  },
+  async savedDone(a) { await notion(`pages/${a.id}`, "PATCH", { properties: { done: { checkbox: true } } }); return {}; },
   async ping() { await notion(`databases/${DB.planner}`); return { ok: true }; }
 };
 

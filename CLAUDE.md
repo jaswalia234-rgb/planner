@@ -8,6 +8,7 @@
 - Replies: Notion "reply queue" DB (439aedaf73e881029d2efad43b9bcb80, under library). iOS 27 Shortcuts notification automations POST op replyAdd {app, person, preview}. No AI drafts, ever; she replies herself. Later = 3 hr snooze on the device.
 - Sorter: More > Sorter. She picks photos (file input), CLIP zero-shot runs in the browser via transformers.js from jsdelivr (no key), she taps Yes or No; Yes saves to Notion "sorted" DB (439aedaf73e8816391c7ca6ea42935c2) with the picture via Notion file upload.
 - Diary: More > Diary. her existing Notion "diary entries" DB (3e0aedaf73e880648824c1b2ebbbdb87): one page per date, pink "dear diary" paragraph then lowercase text, mood multi-select; ops diaryList, diaryGet, diarySave.
+- Saved (More > Wardrobe): gallery of sorted pictures per list, tick dot marks done (ops savedList, savedDone).
 - Recipes: More > Recipes. Reads the recipes DB (411aedaf73e880d79001dc00e56e03c4), made dot toggles "made?", plus Sorter items listed as Recipes.
 - Home: weather from Open-Meteo (London, no key), exams hardcoded in `EXAMS`, Energy and Water stored per day in localStorage for now.
 
@@ -15,4 +16,4 @@
 British spelling, no emoji, no blue, no chatty UI text (dates, times, names, numbers). Show her looks visually before changing them. Never write to the Notion flat page.
 
 ## Next
-Steps on Home (needs a Health Shortcut to send the count), remaining More pages (Wardrobe, Money, Reading, People, Routines, Sunday reset, Catch-up), Uni lecture notes with RemNote-style flashcards (question -> answer, review intervals).
+Steps on Home (needs a Health Shortcut to send the count), remaining More pages (Money, Reading, People, Routines, Sunday reset, Catch-up), Uni lecture notes with RemNote-style flashcards (question -> answer, review intervals).
