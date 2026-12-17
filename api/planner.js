@@ -11,7 +11,8 @@ const DB = {
   shared: "3e6aedaf73e880648b85dfed8c75a3b1",
   habits: "236aedaf73e8820597e501c00c659bb1",
   lectures: "3e8aedaf73e880a7956bf4442730576e",
-  replies: "439aedaf73e881029d2efad43b9bcb80"
+  replies: "439aedaf73e881029d2efad43b9bcb80",
+  sorted: "439aedaf73e8816391c7ca6ea42935c2"
 };
 const P = { title: "Name", date: "Date", preset: "preset", icon: "icon", colour: "colour", source: "source", where: "where" };
 const T = { title: "task", date: "the date", done: "done", urgency: "urgency", category: "category" };
@@ -411,6 +412,28 @@ const OPS = {
     const ids = [].concat(a.ids || a.id || []);
     for (const id of ids) await notion(`pages/${id}`, "PATCH", { properties: { status: { select: { name: "replied" } }, replied: { date: { start: new Date().toISOString().slice(0, 10) } } } });
     return {};
+  },
+  // ---- sorter: she picks photos, agrees with a list; picture goes to Notion ----
+  async sortSave(a) {
+    const lists = ["Recipes", "Shopping", "Outfits", "Brain stack", "Events", "Places", "Favourite", "Ignore"];
+    const list = lists.includes(a.list) ? a.list : "Ignore";
+    let files = [];
+    if (a.image && list !== "Ignore") {
+      const name = (String(a.title || "photo").replace(/[^\w -]/g, "").slice(0, 40) || "photo") + ".jpg";
+      const up = await notion("file_uploads", "POST", { mode: "single_part", filename: name, content_type: "image/jpeg" });
+      const fd = new FormData();
+      fd.append("file", new Blob([Buffer.from(String(a.image).replace(/^data:[^,]+,/, ""), "base64")], { type: "image/jpeg" }), name);
+      const r = await fetch(NOTION + "file_uploads/" + up.id + "/send", { method: "POST", headers: { "Authorization": `Bearer ${process.env.NOTION_KEY}`, "Notion-Version": VERSION }, body: fd });
+      if (!r.ok) throw new Error("Picture upload failed " + r.status);
+      files = [{ type: "file_upload", file_upload: { id: up.id }, name }];
+    }
+    if (list === "Ignore") return { ok: true };
+    await notion("pages", "POST", { parent: { database_id: DB.sorted }, properties: { Name: { title: rt(a.title || list) }, list: { select: { name: list } }, picture: { files }, added: { date: { start: new Date().toISOString().slice(0, 10) } }, note: { rich_text: rt(a.note || "") } } });
+    return { ok: true };
+  },
+  async sorted(a) {
+    const pages = await queryAll(DB.sorted, { filter: { property: "done", checkbox: { equals: false } }, sorts: [{ property: "added", direction: "descending" }] }, 2);
+    return { items: pages.map(p => { const pr = p.properties || {}; return { id: p.id, title: firstTitle(pr).trim(), list: txt(pr.list), added: pr.added && pr.added.date ? pr.added.date.start : null, url: p.url }; }) };
   },
   async ping() { await notion(`databases/${DB.planner}`); return { ok: true }; }
 };
