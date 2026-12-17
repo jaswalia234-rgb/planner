@@ -13,6 +13,7 @@
 - People: last message per person from the reply queue, longest first. Routines, Sunday reset (a habit row) and Catch-up were dropped: no data behind them.
 - Steps: Notion "steps" DB (439aedaf73e881d2b998e51bf359d0e1). Health Shortcut POSTs {op:"stepsSet", count} with x-passcode; Home shows a Steps row once a count exists.
 - Flashcards: More > Flashcards, Notion "flashcards" DB (439aedaf73e8819d8dfbebb2f824518a): question, answer, course, due, interval, reviews; ops cards, cardAdd, cardReview (Again 1d, Good x2.2, Easy x3.5), cardDelete.
+- Make cards: More > Make cards (#more/make), also embedded in the Notion lecture notes template. No AI: heading (heading block, or brown/bold ending in a colon) = question, text under it = answer; she ticks which to keep. Ops lectureCards, cardAddMany.
 - Recipes: More > Recipes. Reads the recipes DB (411aedaf73e880d79001dc00e56e03c4), made dot toggles "made?", plus Sorter items listed as Recipes.
 - Home: weather from Open-Meteo (London, no key), exams hardcoded in `EXAMS`, Energy and Water stored per day in localStorage for now.
 
@@ -20,4 +21,4 @@
 British spelling, no emoji, no blue, no chatty UI text (dates, times, names, numbers). Show her looks visually before changing them. Never write to the Notion flat page.
 
 ## Next
-Cards from lecture notes (paste text, make cards), Steps tile once the Health Shortcut exists.
+Steps tile once the Health Shortcut exists.

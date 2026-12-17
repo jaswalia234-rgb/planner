@@ -496,13 +496,42 @@ function drawCards(){
   if (!CD) loadCards().then(function(){ if (SUB === "cards" && CUR === "sub") drawCards(); });
 }
 function ago2(iso){ var d = Math.round((new Date(iso + "T12:00") - new Date()) / 864e5); return d <= 1 ? "tomorrow" : "in " + d + " days"; }
+
+/* ---------- make cards from a lecture note (also embedded in Notion) ---------- */
+var MK = { notes: null, sel: null, sug: null, on: [], course: "ST206", msg: "" };
+function drawMake(){
+  var h = '<button class="back" data-back>' + ic("back") + 'More</button><div class="sm">' + (MK.sug ? MK.on.filter(Boolean).length + " / " + MK.sug.length + " selected" : "Lecture note") + '</div><div class="greet">Make cards</div>';
+  h += '<div class="chips" style="margin-top:14px">' + ["ST206","EC2C1","other"].map(function(m){ return '<button class="chip' + (MK.course === m ? " on" : "") + '" data-mc="' + m + '">' + m + '</button>'; }).join("") + '</div>';
+  h += '<div class="pnl li" style="margin-top:12px">' + (MK.notes ? MK.notes.slice(0, 8).map(function(n){ var d = new Date(n.created); return '<div data-note="' + n.id + '" style="cursor:pointer"><span class="c' + (MK.sel === n.id ? " f" : "") + '"></span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(n.title) + '</span><span class="r sm">' + d.getDate() + " " + MONTHS[d.getMonth()].slice(0, 3) + '</span></div>'; }).join("") : '<div class="empty">Loading</div>') + '</div>';
+  if (MK.sug){
+    h += MK.sug.length ? '<div class="pnl li" style="margin-top:12px">' + MK.sug.map(function(c, i){ return '<div data-i="' + i + '" style="align-items:flex-start;cursor:pointer"><span class="c' + (MK.on[i] ? " f" : "") + '" style="margin-top:2px"></span><span style="flex:1;min-width:0"><b style="font-weight:500">' + esc(c.q) + '</b><br><span class="sm" style="white-space:pre-wrap">' + esc(c.a.length > 160 ? c.a.slice(0, 160) + "..." : c.a) + '</span></span></div>'; }).join("") + '</div><div class="chips" style="margin-top:12px"><button class="chip on" id="mkAdd">Add cards</button><span class="sm" id="mkMsg" style="align-self:center">' + esc(MK.msg) + '</span></div>' : '<div class="pnl" style="margin-top:12px"><div class="empty">No headings ending in a colon found</div></div>';
+  } else if (MK.sel) h += '<div class="pnl" style="margin-top:12px"><div class="empty">Reading note</div></div>';
+  $("sub").innerHTML = h;
+  document.querySelectorAll("#sub [data-mc]").forEach(function(b){ b.onclick = function(){ MK.course = b.dataset.mc; drawMake(); }; });
+  document.querySelectorAll("#sub [data-note]").forEach(function(b){ b.onclick = function(){ pickNote(b.dataset.note); }; });
+  document.querySelectorAll("#sub [data-i]").forEach(function(b){ b.onclick = function(){ MK.on[+b.dataset.i] = !MK.on[+b.dataset.i]; drawMake(); }; });
+  var ad = $("mkAdd"); if (ad) ad.onclick = function(){
+    var pick = MK.sug.filter(function(c, i){ return MK.on[i]; }); if (!pick.length) return;
+    MK.msg = "Adding"; $("mkMsg").textContent = "Adding";
+    api("cardAddMany", { course: MK.course, cards: pick }).then(function(r){ MK.msg = r.added + " added"; CD = null; MK.on = MK.on.map(function(){ return false; }); drawMake(); }).catch(function(){ MK.msg = "Not saved"; drawMake(); });
+  };
+}
+function pickNote(id){
+  MK.sel = id; MK.sug = null; MK.msg = ""; drawMake();
+  api("lectureCards", { id: id }).then(function(r){ MK.sug = r.cards || []; MK.on = MK.sug.map(function(){ return true; }); }).catch(function(){ MK.sug = []; }).then(function(){ if (SUB === "make" && CUR === "sub") drawMake(); });
+}
+function startMake(){
+  drawMake();
+  if (MK.notes) return;
+  api("lectures", { n: 8 }).then(function(r){ MK.notes = r.notes || []; if (MK.notes[0]) pickNote(MK.notes[0].id); else drawMake(); }).catch(function(){ MK.notes = []; drawMake(); });
+}
 var SUB = null;
-var SUBS = { sorter: drawSorter, habits: function(){ drawHabits(); Promise.all([HAB ? null : loadHabits(), loadHabitWeek()]).then(function(){ if (SUB === "habits") drawHabits(); }); }, uni: drawUni, diary: drawDiary, saved: drawSaved, money: drawMoney, reading: drawReading, people: drawPeople, cards: function(){ CDM = "list"; drawCards(); }, recipes: drawRecipes };
+var SUBS = { sorter: drawSorter, habits: function(){ drawHabits(); Promise.all([HAB ? null : loadHabits(), loadHabitWeek()]).then(function(){ if (SUB === "habits") drawHabits(); }); }, uni: drawUni, diary: drawDiary, saved: drawSaved, money: drawMoney, reading: drawReading, people: drawPeople, make: startMake, cards: function(){ CDM = "list"; drawCards(); }, recipes: drawRecipes };
 function openSub(name){ SUB = name; go("sub"); }
 
 /* ---------- replies + more ---------- */
 function drawStatic(){
-  var groups = [["Uni", [["cap","Lecture notes","uni"],["list","Flashcards","cards"],["cal","Exams","uni"]]], ["Plan", [["sun","Habits","habits"]]], ["Self", [["pen","Diary","diary"],["fork","Recipes","recipes"],["home","Wardrobe","saved"]]], ["Life", [["list","Money","money"],["pen","Reading","reading"],["chat","People","people"]]]];
+  var groups = [["Uni", [["cap","Lecture notes","uni"],["list","Flashcards","cards"],["pen","Make cards","make"],["cal","Exams","uni"]]], ["Plan", [["sun","Habits","habits"]]], ["Self", [["pen","Diary","diary"],["fork","Recipes","recipes"],["home","Wardrobe","saved"]]], ["Life", [["list","Money","money"],["pen","Reading","reading"],["chat","People","people"]]]];
   var h = '<div class="greet" style="margin-bottom:10px">More</div><div class="pnl row1" data-sub="sorter" style="cursor:pointer"><span>' + ic("sort") + 'Sorter</span></div>';
   groups.forEach(function(g){ h += '<div class="sec"><b>' + g[0] + '</b></div><div class="mg">' + g[1].map(function(x){ return '<a' + (x[2] ? ' data-sub="' + x[2] + '"' : ' class="soon"') + '><span class="ico">' + ic(x[0]) + '</span>' + x[1] + '</a>'; }).join("") + '</div>'; });
   h += '<div class="sec"><b>Settings</b></div><div class="pnl"><div class="sm">Appearance</div><div class="chips" style="margin-top:8px">' + ["auto","light","dark"].map(function(x){ return '<button class="chip' + (window.THEME_PREF === x ? " on" : "") + '" data-th="' + x + '">' + x[0].toUpperCase() + x.slice(1) + '</button>'; }).join("") + '</div></div>';

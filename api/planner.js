@@ -558,6 +558,45 @@ const OPS = {
     await notion(`pages/${a.id}`, "PATCH", { properties: { due: { date: { start: due } }, interval: { number: iv }, reviews: { number: (Number(a.reviews) || 0) + 1 } } });
     return { due, interval: iv };
   },
+  // Suggest cards from a lecture note: a heading (brown, bold or ending in a colon) becomes the question,
+  // the text under it until the next heading becomes the answer. No AI; she ticks which to keep.
+  async lectureCards(a) {
+    const id = String(a.id || ""); if (!/^[0-9a-f-]{32,36}$/i.test(id)) throw new Error("bad id");
+    let blocks = [], cursor;
+    for (let i = 0; i < 4; i++) {
+      const r = await notion(`blocks/${id}/children?page_size=100` + (cursor ? `&start_cursor=${cursor}` : ""));
+      blocks = blocks.concat(r.results || []); if (!r.has_more) break; cursor = r.next_cursor;
+    }
+    const rich = (b) => { const o = b[b.type] || {}; return Array.isArray(o.rich_text) ? o.rich_text : null; };
+    const text = (rt0) => (rt0 || []).map(t => t.type === "equation" ? (t.equation || {}).expression || t.plain_text : t.plain_text || "").join("").trim();
+    const isHead = (b) => {
+      const r0 = rich(b); if (!r0 || !r0.length) return false;
+      if (/^heading_/.test(b.type)) return true;
+      const t = text(r0); if (!t || t.length > 140) return false;
+      const brown = r0.every(x => /brown/.test((x.annotations || {}).color || "")) || r0.every(x => (x.annotations || {}).bold);
+      return brown && /:\s*$/.test(t);
+    };
+    const cards = []; let cur = null;
+    const flush = () => { if (cur && cur.a.length) { const ans = cur.a.join("\n").slice(0, 1800); cards.push({ q: cur.q, a: ans }); } cur = null; };
+    for (const b of blocks) {
+      if (isHead(b)) { flush(); cur = { q: text(rich(b)).replace(/:\s*$/, ""), a: [] }; continue; }
+      if (!cur) continue;
+      const r0 = rich(b); if (!r0) continue;
+      const t = text(r0); if (!t) continue;
+      cur.a.push((/list_item/.test(b.type) ? "- " : "") + t);
+    }
+    flush();
+    return { cards: cards.slice(0, 60) };
+  },
+  async cardAddMany(a) {
+    const course = ["ST206", "EC2C1", "other"].includes(a.course) ? a.course : "other", today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+    const list = (a.cards || []).slice(0, 60); let n = 0;
+    for (const c of list) {
+      const q = String(c.q || "").trim().slice(0, 300), ans = String(c.a || "").trim().slice(0, 1900); if (!q || !ans) continue;
+      await notion("pages", "POST", { parent: { database_id: DB.cards }, properties: { question: { title: rt(q) }, answer: { rich_text: rt(ans) }, course: { select: { name: course } }, due: { date: { start: today } }, interval: { number: 0 }, reviews: { number: 0 } } }); n++;
+    }
+    return { added: n };
+  },
   async cardDelete(a) { await notion(`pages/${a.id}`, "PATCH", { archived: true }); return {}; },
   async ping() { await notion(`databases/${DB.planner}`); return { ok: true }; }
 };
