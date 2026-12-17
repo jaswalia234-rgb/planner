@@ -17,6 +17,8 @@
 - Recipes: More > Recipes. Reads the recipes DB (411aedaf73e880d79001dc00e56e03c4), made dot toggles "made?", plus Sorter items listed as Recipes.
 - Home: weather from Open-Meteo (London, no key), exams hardcoded in `EXAMS`, Energy and Water stored per day in localStorage for now.
 
+- Punjabi: More > Learn > Punjabi (`app-punjabi.js`, offline, progress in localStorage `pa-state`). 35 Gurmukhi letters + 15 phrases in her own forms (feminine, pai/aa endings). Daily: 5 letters + 3 phrases new, spaced review (Again/Good/Easy), Mark done. Curriculum: project files punjabi/curriculum.md. Next: audio, phase 2 phrases, habit link, Home tile.
+
 ## Rules
 British spelling, no emoji, no blue, no chatty UI text (dates, times, names, numbers). Show her looks visually before changing them. Never write to the Notion flat page.
 

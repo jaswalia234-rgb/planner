@@ -99,6 +99,7 @@ main{flex:1;position:relative;min-width:0}
 <div id="lock"><div class="greet">Life</div><div class="sm">Passcode</div><input id="pass" type="password" autocomplete="current-password"><button class="btnp" id="passGo">Open</button><div class="sm" id="passErr"></div></div>
 <script src="icons.js"></script>
 <script src="app-planner.js"></script>
+<script src="app-punjabi.js"></script>
 <script>
 var API = "/api/planner";
 var ICON = {back:'<path d="m15 18-6-6 6-6"/>',
@@ -530,12 +531,12 @@ function startMake(){
   api("lectures", { n: 8 }).then(function(r){ MK.notes = r.notes || []; if (MK.notes[0]) pickNote(MK.notes[0].id); else drawMake(); }).catch(function(){ MK.notes = []; drawMake(); });
 }
 var SUB = null;
-var SUBS = { sorter: drawSorter, habits: function(){ drawHabits(); Promise.all([HAB ? null : loadHabits(), loadHabitWeek()]).then(function(){ if (SUB === "habits") drawHabits(); }); }, uni: drawUni, diary: drawDiary, saved: drawSaved, money: drawMoney, reading: drawReading, people: drawPeople, make: startMake, cards: function(){ CDM = "list"; drawCards(); }, recipes: drawRecipes };
+var SUBS = { sorter: drawSorter, habits: function(){ drawHabits(); Promise.all([HAB ? null : loadHabits(), loadHabitWeek()]).then(function(){ if (SUB === "habits") drawHabits(); }); }, uni: drawUni, diary: drawDiary, saved: drawSaved, money: drawMoney, reading: drawReading, people: drawPeople, make: startMake, cards: function(){ CDM = "list"; drawCards(); }, recipes: drawRecipes, punjabi: function(){ drawPunjabi(); } };
 function openSub(name){ SUB = name; go("sub"); }
 
 /* ---------- replies + more ---------- */
 function drawStatic(){
-  var groups = [["Uni", [["cap","Lecture notes","uni"],["list","Flashcards","cards"],["pen","Make cards","make"],["cal","Exams","uni"]]], ["Plan", [["sun","Habits","habits"]]], ["Self", [["pen","Diary","diary"],["fork","Recipes","recipes"],["home","Wardrobe","saved"]]], ["Life", [["list","Money","money"],["pen","Reading","reading"],["chat","People","people"]]]];
+  var groups = [["Uni", [["cap","Lecture notes","uni"],["list","Flashcards","cards"],["pen","Make cards","make"],["cal","Exams","uni"]]], ["Plan", [["sun","Habits","habits"]]], ["Learn", [["chat","Punjabi","punjabi"]]], ["Self", [["pen","Diary","diary"],["fork","Recipes","recipes"],["home","Wardrobe","saved"]]], ["Life", [["list","Money","money"],["pen","Reading","reading"],["chat","People","people"]]]];
   var h = '<div class="greet" style="margin-bottom:10px">More</div><div class="pnl row1" data-sub="sorter" style="cursor:pointer"><span>' + ic("sort") + 'Sorter</span></div>';
   groups.forEach(function(g){ h += '<div class="sec"><b>' + g[0] + '</b></div><div class="mg">' + g[1].map(function(x){ return '<a' + (x[2] ? ' data-sub="' + x[2] + '"' : ' class="soon"') + '><span class="ico">' + ic(x[0]) + '</span>' + x[1] + '</a>'; }).join("") + '</div>'; });
   h += '<div class="sec"><b>Settings</b></div><div class="pnl"><div class="sm">Appearance</div><div class="chips" style="margin-top:8px">' + ["auto","light","dark"].map(function(x){ return '<button class="chip' + (window.THEME_PREF === x ? " on" : "") + '" data-th="' + x + '">' + x[0].toUpperCase() + x.slice(1) + '</button>'; }).join("") + '</div></div>';
