@@ -16,7 +16,8 @@ const DB = {
   diary: "3e0aedaf73e880648824c1b2ebbbdb87",
   recipes: "411aedaf73e880d79001dc00e56e03c4",
   finance: "412aedaf73e88092b461f1e3ab068d1a",
-  reading: "41baedaf73e880af810fdbb202f478b0"
+  reading: "41baedaf73e880af810fdbb202f478b0",
+  steps: "439aedaf73e881d2b998e51bf359d0e1"
 };
 const P = { title: "Name", date: "Date", preset: "preset", icon: "icon", colour: "colour", source: "source", where: "where" };
 const T = { title: "task", date: "the date", done: "done", urgency: "urgency", category: "category" };
@@ -522,6 +523,21 @@ const OPS = {
     const m = {};
     pages.forEach(p => { const pr = p.properties || {}, name = firstTitle(pr).trim(), at = pr.received && pr.received.date ? pr.received.date.start : null; if (!name || !at) return; const k = name.toLowerCase(); if (!m[k]) m[k] = { person: name, app: txt(pr.app), last: at, n: 0 }; m[k].n++; if (at > m[k].last) { m[k].last = at; m[k].app = txt(pr.app); } });
     return { people: Object.values(m).sort((x, y) => x.last < y.last ? -1 : 1) };
+  },
+  // ---- steps: the phone Health Shortcut posts {op:"stepsSet", count}; Home reads today ----
+  async stepsSet(a) {
+    const count = Math.round(Number(String(a.count).replace(/[^\d.]/g, "")));
+    if (!isFinite(count) || count < 0) throw new Error("bad count");
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(a.date || "") ? a.date : new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+    const ex = await queryAll(DB.steps, { filter: { property: "date", date: { equals: date } } }, 1);
+    if (ex.length) await notion(`pages/${ex[0].id}`, "PATCH", { properties: { steps: { number: count } } });
+    else await notion("pages", "POST", { parent: { database_id: DB.steps }, properties: { day: { title: rt(date) }, date: { date: { start: date } }, steps: { number: count } } });
+    return { ok: true, date, count };
+  },
+  async stepsToday(a) {
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(a.date || "") ? a.date : new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+    const ex = await queryAll(DB.steps, { filter: { property: "date", date: { equals: date } } }, 1);
+    return { count: ex.length && ex[0].properties.steps ? ex[0].properties.steps.number : null };
   },
   async ping() { await notion(`databases/${DB.planner}`); return { ok: true }; }
 };

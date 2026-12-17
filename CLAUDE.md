@@ -11,6 +11,7 @@
 - Saved (More > Wardrobe): gallery of sorted pictures per list, tick dot marks done (ops savedList, savedDone).
 - Money (read only, finance DB 412aedaf73e88092b461f1e3ab068d1a, weekly 120 excludes rent, bills, student loan, investing) and Reading (reading DB 41baedaf73e880af810fdbb202f478b0, button cycles status).
 - People: last message per person from the reply queue, longest first. Routines, Sunday reset (a habit row) and Catch-up were dropped: no data behind them.
+- Steps: Notion "steps" DB (439aedaf73e881d2b998e51bf359d0e1). Health Shortcut POSTs {op:"stepsSet", count} with x-passcode; Home shows a Steps row once a count exists.
 - Recipes: More > Recipes. Reads the recipes DB (411aedaf73e880d79001dc00e56e03c4), made dot toggles "made?", plus Sorter items listed as Recipes.
 - Home: weather from Open-Meteo (London, no key), exams hardcoded in `EXAMS`, Energy and Water stored per day in localStorage for now.
 
@@ -18,4 +19,4 @@
 British spelling, no emoji, no blue, no chatty UI text (dates, times, names, numbers). Show her looks visually before changing them. Never write to the Notion flat page.
 
 ## Next
-Steps on Home (needs a Health Shortcut to send the count), Uni lecture notes with RemNote-style flashcards (question -> answer, review intervals).
+Uni lecture notes with RemNote-style flashcards (question -> answer, review intervals).

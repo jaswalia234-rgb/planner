@@ -185,6 +185,8 @@ function wxText(){
 var EXAMS = [["ST206", "2027-01-07T14:30"], ["EC2C1", "2027-01-09T14:30"]];
 function energy(){ return lsGet("life-energy-" + dk(new Date())) || ""; }
 function water(){ return +(lsGet("life-water-" + dk(new Date())) || 0); }
+var STEPS = null;
+function loadSteps(){ return api("stepsToday", { date: dk(new Date()) }).then(function(r){ STEPS = r.count; }).catch(function(){}); }
 function drawHome(){
   var t = new Date(), d = DATA || cached(), hr = t.getHours();
   var hello = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
@@ -211,7 +213,8 @@ function drawHome(){
   var habH = '<div class="pnl" data-sub="habits" style="cursor:pointer"><div class="sm">Habits</div><div class="n2">' + (HAB ? hd + " / " + hb.length : "–") + '</div><div style="margin-top:6px">' + hdots + '</div></div>';
   var wn = waitingList().length;
   var rpH = RP && !RP.failed ? '<div class="pnl row1" data-go="replies" style="cursor:pointer"><span>' + ic("chat") + 'Waiting on you</span><span class="sm">' + wn + '</span></div>' : "";
-  var hwH = '<div class="cols" style="grid-template-columns:1fr 1fr">' + habH + waH + '</div>';
+  var stH = STEPS != null ? '<div class="pnl row1"><span>' + ic("sun") + 'Steps</span><span class="n2">' + Number(STEPS).toLocaleString("en-GB") + '</span></div>' : "";
+  var hwH = '<div class="cols" style="grid-template-columns:1fr 1fr">' + habH + waH + '</div>' + stH;
   var upH = nexts.length > (cur ? 0 : 1) ? '<div class="pnl li">' + nexts.slice(cur ? 0 : 1, (cur ? 0 : 1) + 4).map(function(b){ return '<div><span class="sm" style="width:44px">' + hm(b.s) + '</span>' + esc(b.title) + '</div>'; }).join("") + '</div>' : "";
   var dueH = '<div class="pnl"><div class="st"><b class="fr" style="font-size:19px;font-weight:350">Due today</b><span class="sm">' + due.length + '</span></div><div class="li">'
     + (due.length ? due.slice(0, 5).map(function(o){ return '<div><span class="c" data-done="' + o.id + '"></span>' + esc(o.title) + (o.urgency ? '<span class="r">' + esc(o.urgency) + '</span>' : "") + '</div>'; }).join("") : '<div class="empty">Nothing due</div>') + '</div></div>';
@@ -229,7 +232,7 @@ function drawHome(){
   document.querySelectorAll("#p-home [data-done]").forEach(function(c){ c.onclick = function(){ tickTodo(c); }; });
 }
 function loadHome(){
-  drawHome();
+  drawHome(); loadSteps().then(function(){ if (CUR === "home") drawHome(); });
   Promise.all([loadToday().catch(function(e){ console.warn(e); }), WX ? null : loadWeather(), loadHabits(), loadReplies()]).then(drawHome);
 }
 function tickTodo(c){
