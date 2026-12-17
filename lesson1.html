@@ -16,7 +16,8 @@ canvas{width:100%;height:260px;background:#fff;border:2px solid #e6c9c5;border-r
 const LET=[["ਮ","ma","m as in mum"],["ਹ","ha","h as in hat"],["ਨ","na","n as in no"],["ਸ","sa","s as in sun"],["ਅ","a","a as in about"]];
 const WORDS=[["ਮਾਂ","maa","mum"],["ਹਾਂ","haan","yes"],["ਨਾ","naa","no"]];
 const DEV={"ਮ":"म","ਹ":"ह","ਨ":"न","ਸ":"स","ਅ":"अ","ਾ":"आ","ਮਾਂ":"माँ","ਹਾਂ":"हाँ","ਨਾ":"ना","ਮੈਂ":"मैं","ਥੱਕ":"थक्क","ਗਈ":"गई","ਆਂ":"आं"};
-function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.split(' ').map(w=>DEV[w]||w).join(' '));u.lang='hi-IN';u.rate=.8;const v=speechSynthesis.getVoices().find(v=>/hi[-_]IN/.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+const AU={"ਮ":"ma","ਹ":"ha","ਨ":"na","ਸ":"sa","ਅ":"a","ਮਾਂ":"maa","ਹਾਂ":"haan","ਨਾ":"naa","ਮੈਂ ਥੱਕ ਗਈ ਆਂ":"sentence"};let cur=null;
+function say(t){const f=AU[t];if(!f)return;try{if(cur)cur.pause();cur=new Audio('audio/'+f+'.mp3');cur.play().catch(()=>{})}catch(e){}}
 const spk=t=>`<button style="width:auto;padding:8px 18px;margin:0 auto;display:block" onclick="say('${t}')">Hear it</button>`;
 const sh=a=>[...a].sort(()=>Math.random()-.5);let S=[],i=0,wrong=0,m=document.getElementById('m');
 S.push({t:'intro'});
@@ -34,7 +35,7 @@ S.push({t:'end'});
 const bar=()=>document.getElementById('fill').style.width=(100*i/S.length)+'%';
 function next(){i++;render()}
 function render(){bar();const s=S[i];
-if(s.t=='intro')m.innerHTML=`<div class="mid">You can already say it.<br>Now you read it.</div><p class="sub">Sound on. Voice is the Hindi voice on your phone, which is close but not exact Punjabi.</p><p class="sub">About 10 minutes. You will learn 5 letters, 1 vowel, 3 words, then read a full sentence you say every day.</p><button class="go" onclick="next()">Start</button>`;
+if(s.t=='intro')m.innerHTML=`<div class="mid">You can already say it.<br>Now you read it.</div><p class="sub">Sound on, and check your silent switch. The voice is a computer Punjabi voice, so it sounds robotic.</p><p class="sub">About 10 minutes. You will learn 5 letters, 1 vowel, 3 words, then read a full sentence you say every day.</p><button class="go" onclick="next()">Start</button>`;
 if(s.t=='learn')m.innerHTML=`<p class="tag">New letter</p><div class="big">${s.l[0]}</div><p class="sub"><b>${s.l[1]}</b><br>${s.l[2]}</p>${spk(s.l[0])}<button class="go" onclick="next()">Now trace it</button>`;say(s.l[0]);
 if(s.t=='trace'){m.innerHTML=`<p class="tag">Trace the letter with your finger</p><canvas id="c"></canvas><button class="go" onclick="next()">Done</button><button onclick="trace(document.getElementById('c'),'${s.l[0]}')">Clear</button>`;trace(document.getElementById('c'),s.l[0])}
 if(s.t=='vowel')m.innerHTML=`<p class="tag">New vowel</p><div class="big">ਾ</div><p class="sub"><b>kanna</b><br>makes the sound "aa". It sits after a letter.</p><div class="mid">ਮ + ਾ = ਮਾ</div><p class="sub">maa</p>${spk('ਮਾਂ')}<button class="go" onclick="next()">Next</button>`;
@@ -56,6 +57,6 @@ sh(pairs).forEach(p=>{const y=document.createElement('button');y.textContent=p[1
 function build(s){m.innerHTML=`<p class="q">Build the sentence you say when you're tired: "${s.en}"</p><div id="ans"></div><div id="tiles"></div>${spk('ਮੈਂ ਥੱਕ ਗਈ ਆਂ')}<div class="fb" id="f"></div><button class="go" onclick="chk()">Check</button>`;
 const T=document.getElementById('tiles'),A=document.getElementById('ans');
 sh(s.words).forEach(w=>{const b=document.createElement('button');b.textContent=w;b.onclick=()=>{(b.parentNode==T?A:T).appendChild(b)};T.appendChild(b)});
-window.chk=()=>{const g=[...A.children].map(b=>b.textContent).join(' ');if(g==s.words.join(' ')){document.getElementById('f').innerHTML='Correct: <b>'+s.rom+'</b>';say(s.words.join(' '));setTimeout(next,1400)}else{wrong++;document.getElementById('f').textContent='Not quite. Check the order.'}}}
+window.chk=()=>{const g=[...A.children].map(b=>b.textContent).join(' ');if(g==s.words.join(' ')){document.getElementById('f').innerHTML='Correct: <b>'+s.rom+'</b>';say('ਮੈਂ ਥੱਕ ਗਈ ਆਂ');setTimeout(next,1400)}else{wrong++;document.getElementById('f').textContent='Not quite. Check the order.'}}}
 render();
 </script></body></html>
