@@ -12,7 +12,9 @@ const DB = {
   habits: "236aedaf73e8820597e501c00c659bb1",
   lectures: "3e8aedaf73e880a7956bf4442730576e",
   replies: "439aedaf73e881029d2efad43b9bcb80",
-  sorted: "439aedaf73e8816391c7ca6ea42935c2"
+  sorted: "439aedaf73e8816391c7ca6ea42935c2",
+  diary: "439aedaf73e881afaea1d085fb2bc47d",
+  recipes: "411aedaf73e880d79001dc00e56e03c4"
 };
 const P = { title: "Name", date: "Date", preset: "preset", icon: "icon", colour: "colour", source: "source", where: "where" };
 const T = { title: "task", date: "the date", done: "done", urgency: "urgency", category: "category" };
@@ -453,6 +455,28 @@ const OPS = {
     const pages = await queryAll(DB.sorted, { filter: { property: "done", checkbox: { equals: false } }, sorts: [{ property: "added", direction: "descending" }] }, 2);
     return { items: pages.map(p => { const pr = p.properties || {}; return { id: p.id, title: firstTitle(pr).trim(), list: txt(pr.list), added: pr.added && pr.added.date ? pr.added.date.start : null, url: p.url }; }) };
   },
+  // ---- diary: one entry per day ----
+  async diaryList(a) {
+    const pages = await queryAll(DB.diary, { sorts: [{ property: "date", direction: "descending" }] }, 2);
+    return { entries: pages.map(p => { const pr = p.properties || {}; return { id: p.id, date: pr.date && pr.date.date ? pr.date.date.start : null, mood: txt(pr.mood), text: txt(pr.text) }; }).filter(e => e.date) };
+  },
+  async diarySave(a) {
+    const date = String(a.date || "").slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("bad date");
+    const props = { text: { rich_text: rt(String(a.text || "").slice(0, 1900)) }, mood: a.mood ? { select: { name: a.mood } } : { select: null } };
+    const ex = await queryAll(DB.diary, { filter: { property: "date", date: { equals: date } } }, 1);
+    if (ex.length) { await notion(`pages/${ex[0].id}`, "PATCH", { properties: props }); return { id: ex[0].id }; }
+    const r = await notion("pages", "POST", { parent: { database_id: DB.diary }, properties: Object.assign({ entry: { title: rt(date) }, date: { date: { start: date } } }, props) });
+    return { id: r.id };
+  },
+  // ---- recipes: the recipes DB plus pictures she sorted as Recipes ----
+  async recipes(a) {
+    const pages = await queryAll(DB.recipes, { sorts: [{ timestamp: "created_time", direction: "descending" }] }, 3);
+    const items = pages.map(p => { const pr = p.properties || {}; return { id: p.id, title: firstTitle(pr).trim(), meal: txt(pr["  meal:"]), made: !!(pr["made?"] && pr["made?"].checkbox), time: txt(pr["time taken:"]), url: p.url }; }).filter(r => r.title);
+    const so = await queryAll(DB.sorted, { filter: { and: [{ property: "list", select: { equals: "Recipes" } }, { property: "done", checkbox: { equals: false } }] } }, 1);
+    const saved = so.map(p => { const pr = p.properties || {}; return { id: p.id, title: firstTitle(pr).trim(), url: p.url }; });
+    return { items, saved };
+  },
+  async recipeMade(a) { await notion(`pages/${a.id}`, "PATCH", { properties: { "made?": { checkbox: !!a.made } } }); return {}; },
   async ping() { await notion(`databases/${DB.planner}`); return { ok: true }; }
 };
 
