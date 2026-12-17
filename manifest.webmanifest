@@ -1,11 +1,11 @@
 {
- "name": "planner",
- "short_name": "planner",
+ "name": "Life",
+ "short_name": "Life",
  "start_url": "/",
  "scope": "/",
  "display": "standalone",
- "background_color": "#221A1D",
- "theme_color": "#221A1D",
+ "background_color": "#1D1517",
+ "theme_color": "#1D1517",
  "icons": [
   {
    "src": "icon-192.png",
