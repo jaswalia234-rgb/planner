@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Punjabi Lesson 1</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:18px -apple-system,Georgia,serif;background:#faf3f1;color:#3b2a26;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+#bar{width:100%;max-width:480px;height:8px;background:#ecd6d2;margin-top:env(safe-area-inset-top)}#fill{height:100%;width:0;background:#c97b84;transition:width .3s}
+main{width:100%;max-width:480px;padding:28px 20px;flex:1;display:flex;flex-direction:column}
+.big{font-size:96px;text-align:center;margin:20px 0 6px;line-height:1.2}.mid{font-size:44px;text-align:center;margin:20px 0 6px;line-height:1.3}
+.sub{text-align:center;color:#8a6a64;margin:4px 0 18px}.q{text-align:center;font-size:20px;margin-bottom:12px}
+button{font:inherit;width:100%;padding:16px;margin:7px 0;border-radius:16px;border:2px solid #e6c9c5;background:#fff;color:#3b2a26}
+button.go{background:#c97b84;border-color:#c97b84;color:#fff;margin-top:auto}button.ok{background:#dff0df;border-color:#79b479}button.no{background:#f6dcdc;border-color:#d27a7a}
+.fb{text-align:center;min-height:28px;margin:8px 0}.small{font-size:14px;color:#8a6a64;text-align:center}
+</style></head><body><div id="bar"><div id="fill"></div></div><main id="m"></main>
+<script>
+const L=[["ੳ","oora","oo as in moon"],["ਅ","airha","a as in about"],["ੲ","eerhi","ee as in feet"],["ਸ","sassa","s as in sun"],["ਹ","haha","h as in hat"]];
+const P=[["ਸਤ ਸ੍ਰੀ ਅਕਾਲ","sat sri akaal","Hello"],["ਮੈਂ ਠੀਕ ਆਂ","main theek aan","I'm fine"],["ਮੈਂ ਥੱਕ ਗਈ ਆਂ","main thak gayi aan","I'm tired"],["ਮੈਨੂੰ ਨਹੀਂ ਪਤਾ","mainu nahin pata","I don't know"],["ਬਹੁਤ ਵਧੀਆ","bahut vadhiya","Very good"]];
+const sh=a=>[...a].sort(()=>Math.random()-.5);let steps=[];
+L.forEach(l=>steps.push({t:'learn',big:l[0],a:l[1],b:l[2]}));
+P.forEach(p=>steps.push({t:'learn',mid:p[0],a:p[1],b:p[2]}));
+function mc(q,show,ans,pool,cls){return{t:'mc',q,show,cls,ans,opts:sh([ans,...sh(pool.filter(x=>x!==ans)).slice(0,3)])}}
+let quiz=[];
+L.forEach(l=>{quiz.push(mc("Which letter says '"+l[1]+"'?",null,l[0],L.map(x=>x[0]),'big'));quiz.push(mc("What is this letter called?",l[0],l[1],L.map(x=>x[1]),'big'))});
+P.forEach(p=>{quiz.push(mc("What does this mean?",p[0],p[2],P.map(x=>x[2]),'mid'));quiz.push(mc("How do you say '"+p[2]+"'?",null,p[1],P.map(x=>x[1]),'mid'))});
+steps=steps.concat(sh(quiz));
+P.forEach(p=>steps.push({t:'say',mid:p[0],a:p[1],b:p[2]}));
+let i=0,wrong=0,m=document.getElementById('m');
+function bar(){document.getElementById('fill').style.width=(100*i/steps.length)+'%'}
+function render(){bar();if(i>=steps.length){m.innerHTML=`<div class="mid">Lesson 1 done</div><p class="sub">${wrong} wrong answers. Tomorrow I'll quiz you on what you got wrong.</p><button class="go" onclick="location.reload()">Do it again</button>`;return}
+const s=steps[i];
+if(s.t=='learn'){m.innerHTML=`<p class="small">New</p><div class="${s.big?'big':'mid'}">${s.big||s.mid}</div><p class="sub" id="r" style="opacity:0"><b>${s.a}</b><br>${s.b}</p><button onclick="document.getElementById('r').style.opacity=1;this.remove()">Tap to see</button><button class="go" onclick="next()">Next</button>`}
+if(s.t=='say'){m.innerHTML=`<p class="small">Say it out loud 3 times</p><div class="mid">${s.mid}</div><p class="sub"><b>${s.a}</b><br>${s.b}</p><button class="go" onclick="next()">I said it</button>`}
+if(s.t=='mc'){m.innerHTML=`<p class="q">${s.q}</p>${s.show?`<div class="${s.cls}">${s.show}</div>`:''}<div id="o">${s.opts.map(o=>`<button onclick="pick(this,'${o.replace(/'/g,"\\'")}')">${o}</button>`).join('')}</div><div class="fb" id="f"></div>`}}
+function pick(b,o){const s=steps[i];if(o==s.ans){b.classList.add('ok');document.getElementById('f').textContent='Correct';setTimeout(next,600)}else{wrong++;b.classList.add('no');document.getElementById('f').textContent='Not quite. Try again.';b.disabled=true}}
+function next(){i++;render()}render();
+</script></body></html>
