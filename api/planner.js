@@ -389,7 +389,7 @@ const OPS = {
   },
   // ---- replies: phone notification Shortcuts post here; she replies herself ----
   async replyAdd(a) {
-    const person = String(a.person || "").trim().slice(0, 120), app = ["WhatsApp", "iMessage", "Outlook", "Gmail"].find(x => x.toLowerCase() === String(a.app || "").toLowerCase()) || "iMessage";
+    const person = String(a.person || "").trim().slice(0, 120), app = ["WhatsApp", "iMessage", "Outlook", "Gmail"].find(x => x.toLowerCase() === String(a.app || "").toLowerCase()) || "Message";
     if (!person) return { skipped: true };
     const when = a.time || new Date().toISOString(), preview = String(a.preview || "").slice(0, 300);
     const open = await queryAll(DB.replies, { filter: { and: [{ property: "person", title: { equals: person } }, { property: "app", select: { equals: app } }, { property: "status", select: { equals: "waiting" } }] } }, 1);
