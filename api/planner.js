@@ -391,9 +391,24 @@ const OPS = {
   async replyAdd(a) {
     const person = String(a.person || "").trim().slice(0, 120), app = ["WhatsApp", "iMessage", "Outlook", "Gmail"].find(x => x.toLowerCase() === String(a.app || "").toLowerCase()) || "Message";
     if (!person) return { skipped: true };
-    const who = person;
+    let who = person;
     let body = String(a.preview || "").replace(/\r/g, "");
     if (body.startsWith(person)) body = body.slice(person.length).replace(/^\s+/, "");
+    // per-app clean-up of what the notification gives us
+    if (/^(whatsapp|messages|outlook|gmail|imessage)$/i.test(who) || /^\d+ (new )?(messages?|emails?) /i.test(body) || /messages? from \d+ chats?/i.test(body)) return { skipped: true };
+    if (app === "WhatsApp") {
+      // groups: "Group: Sender" or "Sender @ Group" -> reply in the group
+      const at = who.match(/^(.+?) @ (.+)$/); if (at) { body = at[1] + ": " + body; who = at[2]; }
+      else { const c = who.match(/^(.+?): (.+)$/); if (c) { body = c[2] + ": " + body; who = c[1]; } }
+      if (/^(Missed (voice|video) call|Incoming (voice|video) call)/i.test(body)) body = body.split("\n")[0];
+    }
+    if (app === "Outlook" || app === "Gmail") {
+      // first remaining line is the subject; skip obvious newsletters and no-reply senders
+      if (/no-?reply|newsletter|notifications?@|do not reply/i.test(who + " " + body.split("\n")[0])) return { skipped: true };
+      const lines = body.split("\n"); if (lines.length > 1) body = lines[0] + ": " + lines.slice(1).join(" ");
+    }
+    if (app === "iMessage" && /^\+?\d[\d\s]{6,}$/.test(who) && /code|verification|otp/i.test(body)) return { skipped: true };
+    who = who.slice(0, 120);
     const when = a.time || new Date().toISOString(), preview = body.slice(0, 300);
     const open = await queryAll(DB.replies, { filter: { and: [{ property: "person", title: { equals: who } }, { property: "app", select: { equals: app } }, { property: "status", select: { equals: "waiting" } }] } }, 1);
     const props = { preview: { rich_text: rt(preview) }, received: { date: { start: when } } };
