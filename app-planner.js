@@ -142,10 +142,12 @@ function gapRow(a, b){
   var m = b - a; if (m < 15) return "";
   return '<button class="gap" data-gap="' + a + '" data-len="' + m + '">' + dur(m) + ' free' + (m >= 60 ? ", tap to add" : "") + '</button>';
 }
+function head(small, big, plan){
+  return '<div class="pl-head"><div class="sm">' + small + '</div><div class="pl-acts"><button class="ib" data-act="add" aria-label="New block">' + svg("plus") + '</button><button class="ib" data-act="more" aria-label="More">' + svg("ellipsis") + '</button>' + (plan ? '<button class="btnp" data-act="plan">Plan my day</button>' : "") + '</div></div><div class="greet pl-big">' + big + '</div>';
+}
 function drawDay(){
   var d = kd(KEY), now = nowMin(), mon = mondayOf(KEY), t = todayKey();
-  var h = '<div class="pl-head"><div><div class="sm">' + (KEY === t ? "Today, " : "") + DN[d.getDay()] + '</div><div class="greet">' + d.getDate() + " " + MN[d.getMonth()] + '</div></div>'
-    + '<div class="pl-acts"><button class="btn" data-act="more" aria-label="More">' + svg("ellipsis") + '</button><button class="btnp" data-act="plan">Plan my day</button></div></div>';
+  var h = head((KEY === t ? "Today, " : "") + DN[d.getDay()], d.getDate() + " " + MN[d.getMonth()], true);
   h += '<div class="wkstrip"><button class="wk-arr" data-day="' + dk(addDays(kd(KEY), -7)) + '" aria-label="Previous week">' + svg("chevron-left") + '</button>';
   for (var i = 0; i < 7; i++){ var x = addDays(mon, i), k = dk(x); h += '<button class="wd' + (k === KEY ? " on" : "") + (k === t ? " today" : "") + (D.dots[k] ? " dot" : "") + '" data-day="' + k + '">' + DN[x.getDay()][0] + '<b>' + x.getDate() + '</b><i></i></button>'; }
   h += '<button class="wk-arr" data-day="' + dk(addDays(kd(KEY), 7)) + '" aria-label="Next week">' + svg("chevron-right") + '</button></div>';
@@ -160,11 +162,11 @@ function drawDay(){
   if (cur) side += '<div class="pnl"><div class="sm">' + hm(cur.start) + "–" + hm(cur.end) + ", " + dur(cur.end - now) + ' left</div><div class="big">' + esc(cur.title) + '</div><div class="row"><button class="play" data-focus="' + cur.id + '" aria-label="Start">' + svg("play") + '</button><button class="btn" data-plus="' + cur.id + '">+15 min</button><button class="btn" data-done="' + cur.id + '">Done</button></div></div>';
   side += '<div class="sec"><b>Not planned yet</b><span class="sm">' + D.tray.length + '</span></div><div class="pnl li">' + (D.tray.length ? D.tray.slice(0, 12).map(function(td){ return '<div data-todo="' + td.id + '"><span class="c"></span><div>' + esc(td.title) + (td.meta ? '<div class="sm">' + esc(td.meta) + '</div>' : "") + '</div><span class="r btn">Plan</span></div>'; }).join("") : '<div class="empty">Nothing waiting</div>') + '</div>';
   var wide = innerWidth >= 900;
-  $("plMain").innerHTML = h + (wide ? '<div class="pl-cols"><div>' + main + '</div><div>' + side + '</div></div>' : main + side) + '<button class="fab" data-act="add" aria-label="New block">' + svg("plus") + '</button>';
+  $("plMain").innerHTML = h + (wide ? '<div class="pl-cols"><div>' + main + '</div><div>' + side + '</div></div>' : main + side);
 }
 function drawWeek(){
   var mon = mondayOf(KEY), t = todayKey();
-  var h = '<div class="pl-head"><div><div class="sm">' + mon.getDate() + " " + MN[mon.getMonth()].slice(0, 3) + " to " + addDays(mon, 6).getDate() + " " + MN[addDays(mon, 6).getMonth()].slice(0, 3) + '</div><div class="greet">Week</div></div></div>'
+  var h = head(mon.getDate() + " " + MN[mon.getMonth()].slice(0, 3) + " to " + addDays(mon, 6).getDate() + " " + MN[addDays(mon, 6).getMonth()].slice(0, 3), "Week", false)
     + '<div class="chips pl-chips"><button class="chip" data-act="day">Day</button><button class="chip on">Week</button><button class="chip" data-day="' + dk(addDays(mon, -7)) + '" data-wk="1">' + svg("chevron-left") + '</button><button class="chip" data-day="' + t + '" data-wk="1">This week</button><button class="chip" data-day="' + dk(addDays(mon, 7)) + '" data-wk="1">' + svg("chevron-right") + '</button></div><div class="pnl wkgrid">';
   for (var i = 0; i < 7; i++){
     var x = addDays(mon, i), k = dk(x), list = (D.byDay[k] || []);
@@ -503,8 +505,12 @@ document.addEventListener("click", function(ev){
 /* ---------- styles ---------- */
 var css = `
 #plMain{position:relative}
-.pl-head .greet{white-space:nowrap}@media (max-width:899px){.pl-head .greet{font-size:28px}#plMain{padding-bottom:80px}}
-.pl-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.pl-big{white-space:nowrap;margin:2px 0 4px}
+.ib{width:42px;height:42px;border-radius:50%;background:var(--soft);display:grid;place-items:center;flex:none}
+.pl-acts .btnp{white-space:nowrap;padding:11px 18px}
+.pnl .chip{background:var(--soft)}
+.sec{align-items:baseline}
+.pl-head{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:42px;margin-top:-13px}.pl-big+.pl-chips{margin-top:10px}
 .pl-acts{display:flex;gap:8px;align-items:center}
 .wkstrip{display:flex;align-items:center;margin:14px -6px 10px}
 .wk-arr{width:26px;display:grid;place-items:center;color:var(--mu)}
