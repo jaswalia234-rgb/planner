@@ -17,7 +17,8 @@ const DB = {
   recipes: "411aedaf73e880d79001dc00e56e03c4",
   finance: "412aedaf73e88092b461f1e3ab068d1a",
   reading: "41baedaf73e880af810fdbb202f478b0",
-  steps: "439aedaf73e881d2b998e51bf359d0e1"
+  steps: "439aedaf73e881d2b998e51bf359d0e1",
+  cards: "439aedaf73e8819d8dfbebb2f824518a"
 };
 const P = { title: "Name", date: "Date", preset: "preset", icon: "icon", colour: "colour", source: "source", where: "where" };
 const T = { title: "task", date: "the date", done: "done", urgency: "urgency", category: "category" };
@@ -539,6 +540,25 @@ const OPS = {
     const ex = await queryAll(DB.steps, { filter: { property: "date", date: { equals: date } } }, 1);
     return { count: ex.length && ex[0].properties.steps ? ex[0].properties.steps.number : null };
   },
+  // ---- flashcards: question -> answer, spaced review (Again 1 day, Good x2.2, Easy x3.5) ----
+  async cards(a) {
+    const pages = await queryAll(DB.cards, { sorts: [{ property: "due", direction: "ascending" }] }, 3);
+    return { cards: pages.map(p => { const pr = p.properties || {}; return { id: p.id, q: firstTitle(pr).trim(), a: txt(pr.answer), course: txt(pr.course), due: pr.due && pr.due.date ? pr.due.date.start.slice(0, 10) : null, interval: (pr.interval && pr.interval.number) || 0, reviews: (pr.reviews && pr.reviews.number) || 0 }; }).filter(c => c.q) };
+  },
+  async cardAdd(a) {
+    const q = String(a.q || "").trim().slice(0, 300), ans = String(a.a || "").trim().slice(0, 1900); if (!q || !ans) throw new Error("empty card");
+    const course = ["ST206", "EC2C1", "other"].includes(a.course) ? a.course : "other", today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+    const r = await notion("pages", "POST", { parent: { database_id: DB.cards }, properties: { question: { title: rt(q) }, answer: { rich_text: rt(ans) }, course: { select: { name: course } }, due: { date: { start: today } }, interval: { number: 0 }, reviews: { number: 0 } } });
+    return { id: r.id, due: today };
+  },
+  async cardReview(a) {
+    const g = ["again", "good", "easy"].includes(a.grade) ? a.grade : "good", iv0 = Number(a.interval) || 0;
+    const iv = g === "again" ? 1 : Math.max(g === "easy" ? 4 : 2, Math.round(iv0 * (g === "easy" ? 3.5 : 2.2)));
+    const due = new Date(Date.now() + iv * 864e5).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+    await notion(`pages/${a.id}`, "PATCH", { properties: { due: { date: { start: due } }, interval: { number: iv }, reviews: { number: (Number(a.reviews) || 0) + 1 } } });
+    return { due, interval: iv };
+  },
+  async cardDelete(a) { await notion(`pages/${a.id}`, "PATCH", { archived: true }); return {}; },
   async ping() { await notion(`databases/${DB.planner}`); return { ok: true }; }
 };
 

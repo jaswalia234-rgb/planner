@@ -458,13 +458,51 @@ function drawPeople(){
   $("sub").innerHTML = h;
   if (!PE) api("people", {}).then(function(r){ PE = r.people || []; }).catch(function(){ PE = []; }).then(function(){ if (SUB === "people" && CUR === "sub") drawPeople(); });
 }
+
+/* ---------- flashcards (inside Uni) ---------- */
+var CD = null, CDQ = [], CDI = 0, CDS = false, CDM = "list", CDC = "ST206";
+function loadCards(){ return api("cards", {}).then(function(r){ CD = r.cards || []; }).catch(function(){ CD = CD || []; }); }
+function dueCards(){ var t = dk(new Date()); return (CD || []).filter(function(c){ return c.due && c.due <= t; }); }
+function drawCards(){
+  var h = '<button class="back" data-back>' + ic("back") + 'More</button>';
+  if (CDM === "review"){
+    var c = CDQ[CDI];
+    h += '<div class="sm">' + (c ? (CDI + 1) + " / " + CDQ.length : "Done") + '</div><div class="greet">Review</div>';
+    if (!c) h += '<div class="pnl" style="margin-top:16px"><div class="empty">No cards due</div></div><div class="chips" style="margin-top:12px"><button class="chip on" data-cm="list">Back</button></div>';
+    else {
+      h += '<div class="pnl" style="margin-top:16px;min-height:200px"><div class="sm">' + esc(c.course) + '</div><div class="big" style="margin-top:8px">' + esc(c.q) + '</div>' + (CDS ? '<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px;white-space:pre-wrap">' + esc(c.a) + '</div>' : "") + '</div>';
+      h += CDS ? '<div class="chips" style="margin-top:12px"><button class="chip" data-gr="again">Again</button><button class="chip on" data-gr="good">Good</button><button class="chip" data-gr="easy">Easy</button></div>' : '<div class="chips" style="margin-top:12px"><button class="chip on" id="cdShow">Show answer</button></div>';
+    }
+  } else if (CDM === "add"){
+    h += '<div class="sm">New card</div><div class="greet">Add</div><div class="pnl" style="margin-top:16px"><div class="chips">' + ["ST206","EC2C1","other"].map(function(m){ return '<button class="chip' + (CDC === m ? " on" : "") + '" data-cc="' + m + '">' + m + '</button>'; }).join("") + '</div><input id="cdQ" placeholder="Question" style="width:100%;margin-top:14px;border:0;border-bottom:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:16px;padding:8px 0;outline:0"><textarea id="cdA" rows="5" placeholder="Answer" style="width:100%;margin-top:12px;border:0;background:transparent;color:inherit;font:inherit;font-size:16px;line-height:1.5;resize:vertical;outline:0"></textarea><div style="display:flex;align-items:center;gap:12px;margin-top:8px"><button class="chip on" id="cdSave">Save</button><button class="chip" data-cm="list">Back</button><span class="sm" id="cdMsg"></span></div></div>';
+  } else {
+    var due = dueCards();
+    h += '<div class="sm">' + (CD ? CD.length + " cards" : "Loading") + '</div><div class="greet">Flashcards</div><div class="cols" style="grid-template-columns:1fr 1fr;margin-top:16px"><div class="pnl"><div class="sm">Due</div><div class="n2">' + due.length + '</div></div><div class="pnl"><div class="sm">Total</div><div class="n2">' + (CD ? CD.length : "") + '</div></div></div><div class="chips" style="margin-top:12px"><button class="chip on" data-cm="review"' + (due.length ? "" : " disabled") + '>Review</button><button class="chip" data-cm="add">Add card</button></div>';
+    h += '<div class="sec"><b>All cards</b></div><div class="pnl li">' + (CD ? CD.length ? CD.slice(0, 60).map(function(c){ return '<div><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(c.q) + '</span><span class="r sm">' + esc(c.course) + ", " + (c.due <= dk(new Date()) ? "due" : ago2(c.due)) + '</span></div>'; }).join("") : '<div class="empty">No cards yet</div>' : '<div class="empty">Loading</div>') + '</div>';
+  }
+  $("sub").innerHTML = h;
+  document.querySelectorAll("#sub [data-cm]").forEach(function(b){ b.onclick = function(){ if (b.disabled) return; CDM = b.dataset.cm; if (CDM === "review"){ CDQ = dueCards(); CDI = 0; CDS = false; } drawCards(); }; });
+  document.querySelectorAll("#sub [data-cc]").forEach(function(b){ b.onclick = function(){ CDC = b.dataset.cc; var q = $("cdQ").value, a = $("cdA").value; drawCards(); $("cdQ").value = q; $("cdA").value = a; }; });
+  var sh = $("cdShow"); if (sh) sh.onclick = function(){ CDS = true; drawCards(); };
+  document.querySelectorAll("#sub [data-gr]").forEach(function(b){ b.onclick = function(){
+    var c = CDQ[CDI]; CDS = false; CDI++; drawCards();
+    api("cardReview", { id: c.id, grade: b.dataset.gr, interval: c.interval, reviews: c.reviews }).then(function(r){ c.due = r.due; c.interval = r.interval; c.reviews++; }).catch(function(){});
+  }; });
+  var sv = $("cdSave"); if (sv) sv.onclick = function(){
+    var q = $("cdQ").value.trim(), a = $("cdA").value.trim(); if (!q || !a){ $("cdMsg").textContent = "Needs both"; return; }
+    $("cdMsg").textContent = "Saving";
+    api("cardAdd", { q: q, a: a, course: CDC }).then(function(r){ (CD = CD || []).unshift({ id: r.id, q: q, a: a, course: CDC, due: r.due, interval: 0, reviews: 0 }); $("cdQ").value = ""; $("cdA").value = ""; $("cdMsg").textContent = "Saved"; }).catch(function(){ $("cdMsg").textContent = "Not saved"; });
+  };
+  if (!CD) loadCards().then(function(){ if (SUB === "cards" && CUR === "sub") drawCards(); });
+}
+function ago2(iso){ var d = Math.round((new Date(iso + "T12:00") - new Date()) / 864e5); return d <= 1 ? "tomorrow" : "in " + d + " days"; }
 var SUB = null;
-var SUBS = { sorter: drawSorter, habits: function(){ drawHabits(); Promise.all([HAB ? null : loadHabits(), loadHabitWeek()]).then(function(){ if (SUB === "habits") drawHabits(); }); }, uni: drawUni, diary: drawDiary, saved: drawSaved, money: drawMoney, reading: drawReading, people: drawPeople, recipes: drawRecipes };
+var SUBS = { sorter: drawSorter, habits: function(){ drawHabits(); Promise.all([HAB ? null : loadHabits(), loadHabitWeek()]).then(function(){ if (SUB === "habits") drawHabits(); }); }, uni: drawUni, diary: drawDiary, saved: drawSaved, money: drawMoney, reading: drawReading, people: drawPeople, cards: function(){ CDM = "list"; drawCards(); }, recipes: drawRecipes };
 function openSub(name){ SUB = name; go("sub"); }
 
 /* ---------- replies + more ---------- */
 function drawStatic(){
-  var groups = [["Uni", [["cap","Lecture notes","uni"],["cal","Exams","uni"]]], ["Plan", [["sun","Habits","habits"]]], ["Self", [["pen","Diary","diary"],["fork","Recipes","recipes"],["home","Wardrobe","saved"]]], ["Life", [["list","Money","money"],["pen","Reading","reading"],["chat","People","people"]]]];
+  var groups = [["Uni", [["cap","Lecture notes","uni"],["list","Flashcards","cards"],["cal","Exams","uni"]]], ["Plan", [["sun","Habits","habits"]]], ["Self", [["pen","Diary","diary"],["fork","Recipes","recipes"],["home","Wardrobe","saved"]]], ["Life", [["list","Money","money"],["pen","Reading","reading"],["chat","People","people"]]]];
   var h = '<div class="greet" style="margin-bottom:10px">More</div><div class="pnl row1" data-sub="sorter" style="cursor:pointer"><span>' + ic("sort") + 'Sorter</span></div>';
   groups.forEach(function(g){ h += '<div class="sec"><b>' + g[0] + '</b></div><div class="mg">' + g[1].map(function(x){ return '<a' + (x[2] ? ' data-sub="' + x[2] + '"' : ' class="soon"') + '><span class="ico">' + ic(x[0]) + '</span>' + x[1] + '</a>'; }).join("") + '</div>'; });
   h += '<div class="sec"><b>Settings</b></div><div class="pnl"><div class="sm">Appearance</div><div class="chips" style="margin-top:8px">' + ["auto","light","dark"].map(function(x){ return '<button class="chip' + (window.THEME_PREF === x ? " on" : "") + '" data-th="' + x + '">' + x[0].toUpperCase() + x.slice(1) + '</button>'; }).join("") + '</div></div>';
