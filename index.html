@@ -22,7 +22,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .fr,.greet,.big,.n2,h1,h2{font-family:'Fraunces',Georgia,serif;font-weight:350}
 #app{position:fixed;inset:0;display:flex}
-#side{display:none}
+#side{display:none}#burger{display:none}
 main{flex:1;position:relative;min-width:0}
 .page{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(18px + env(safe-area-inset-top)) 18px calc(120px + env(safe-area-inset-bottom));display:none}
 .page.on{display:block}
@@ -66,7 +66,11 @@ main{flex:1;position:relative;min-width:0}
 @media (min-width:900px){
  html{zoom:1.35}
  #tabs{display:none}
- #side{display:block;width:232px;flex:none;padding:calc(26px + env(safe-area-inset-top)) 16px 20px;background:var(--side);backdrop-filter:blur(20px);border-right:1px solid var(--line);overflow-y:auto}
+ #side{display:block;position:fixed;z-index:40;left:0;top:0;bottom:0;transform:translateX(-105%);transition:transform .3s;box-shadow:0 0 40px rgba(0,0,0,.25);width:260px;padding:calc(26px + env(safe-area-inset-top)) 16px 20px;background:var(--side);backdrop-filter:blur(20px);border-right:1px solid var(--line);overflow-y:auto}
+ #side.open{transform:none}
+ #burger{display:flex!important;position:fixed;z-index:41;left:16px;top:16px;width:44px;height:44px;border-radius:50%;background:var(--panel);align-items:center;justify-content:center;color:var(--tx)}
+ #burger svg{width:22px;height:22px}
+ .page{padding-top:70px!important}
  #side .nm{font-family:'Fraunces',serif;font-size:26px;margin:0 10px 24px}
  #side .g{font-size:12px;color:var(--mu);margin:18px 12px 6px}
  #side button{display:flex;gap:10px;align-items:center;width:100%;padding:9px 12px;border-radius:999px;font-size:14px;text-align:left}
@@ -86,7 +90,7 @@ main{flex:1;position:relative;min-width:0}
 </head>
 <body>
 <div id="app">
- <nav id="side"></nav>
+ <nav id="side"></nav><button id="burger" aria-label="Menu"></button>
  <main>
   <section class="page" id="p-home"><div class="wrap" id="home"></div></section>
   <section class="page" id="p-planner"><div class="wrap" id="plMain"></div></section>
@@ -135,7 +139,11 @@ var CUR = null;
 function nav(){
   $("tabs").innerHTML = '<span id="drop"></span>' + TABS.map(function(t){ return '<button data-p="' + t[0] + '">' + ic(t[2]) + t[1] + '</button>'; }).join("");
   $("side").innerHTML = '<div class="nm">Life</div>' + TABS.slice(0, 4).map(function(t){ return '<button data-p="' + t[0] + '">' + ic(t[2]) + t[1] + '</button>'; }).join("")
-    + '<div class="g">More</div><button data-p="more">' + ic("menu") + 'Everything else</button>';
+    + '<div class="g">More</div><button data-p="more">' + ic("menu") + 'All of More</button>'
+    + [["Flashcards","cards"],["Punjabi","punjabi"],["Habits","habits"],["Diary","diary"],["Recipes","recipes"],["Sorter","sorter"],["Reading","reading"],["Money","money"]].map(function(x){ return '<button data-s="' + x[1] + '">' + x[0] + '</button>'; }).join("");
+  $("burger").innerHTML = ic("menu"); $("burger").onclick = function(){ $("side").classList.toggle("open"); };
+  document.querySelectorAll("#side [data-s]").forEach(function(b){ b.onclick = function(){ openSub(b.dataset.s); }; });
+  document.addEventListener("click", function(e){ if (!e.target.closest("#side") && !e.target.closest("#burger")) $("side").classList.remove("open"); else if (e.target.closest("#side button")) $("side").classList.remove("open"); });
   document.querySelectorAll("[data-p]").forEach(function(b){ b.onclick = function(){ go(b.dataset.p); }; });
 }
 function go(p, hash){
