@@ -35,7 +35,7 @@ S.push({t:'end'});
 const bar=()=>document.getElementById('fill').style.width=(100*i/S.length)+'%';
 function next(){i++;render()}
 function render(){bar();const s=S[i];
-if(s.t=='intro')m.innerHTML=`<div class="mid">You can already say it.<br>Now you read it.</div><p class="sub">Sound on, and check your silent switch. The voice is a computer Punjabi voice, so it sounds robotic.</p><p class="sub">About 10 minutes. You will learn 5 letters, 1 vowel, 3 words, then read a full sentence you say every day.</p><button class="go" onclick="next()">Start</button>`;
+if(s.t=='intro')m.innerHTML=`<div class="mid">You can already say it.<br>Now you read it.</div><p class="sub">Sound on, and check your silent switch. The voice is a Google Punjabi voice.</p><p class="sub">About 10 minutes. You will learn 5 letters, 1 vowel, 3 words, then read a full sentence you say every day.</p><button class="go" onclick="next()">Start</button>`;
 if(s.t=='learn')m.innerHTML=`<p class="tag">New letter</p><div class="big">${s.l[0]}</div><p class="sub"><b>${s.l[1]}</b><br>${s.l[2]}</p>${spk(s.l[0])}<button class="go" onclick="next()">Now trace it</button>`;say(s.l[0]);
 if(s.t=='trace'){m.innerHTML=`<p class="tag">Trace the letter with your finger</p><canvas id="c"></canvas><button class="go" onclick="next()">Done</button><button onclick="trace(document.getElementById('c'),'${s.l[0]}')">Clear</button>`;trace(document.getElementById('c'),s.l[0])}
 if(s.t=='vowel')m.innerHTML=`<p class="tag">New vowel</p><div class="big">ਾ</div><p class="sub"><b>kanna</b><br>makes the sound "aa". It sits after a letter.</p><div class="mid">ਮ + ਾ = ਮਾ</div><p class="sub">maa</p>${spk('ਮਾਂ')}<button class="go" onclick="next()">Next</button>`;
