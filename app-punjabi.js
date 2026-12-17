@@ -16,7 +16,10 @@ var ITEMS = L.map(function(x, i){ return { id: "l" + i, t: "l", a: x[0], b: x[1]
 var byId = {}; ITEMS.forEach(function(i){ byId[i.id] = i; });
 function load(){ try { return JSON.parse(lsGet("pa-state")) || { cards: {}, days: [] }; } catch (e) { return { cards: {}, days: [] }; } }
 var S = load(), M = "home", Q = [], QI = 0, SH = false, LN = [], LI = 0;
-function save(){ lsSet("pa-state", JSON.stringify(S)); }
+var SYN = false;
+function save(){ lsSet("pa-state", JSON.stringify(S)); if (SYN) { clearTimeout(save.t); save.t = setTimeout(function(){ api("paSet", { state: S }).catch(function(){}); }, 800); } }
+function sync(){ api("paGet", {}).then(function(r){ var R = r.state; SYN = true; if (R && R.cards){ Object.keys(R.cards).forEach(function(k){ var a = S.cards[k], b = R.cards[k]; if (!a || b.due > a.due) S.cards[k] = b; }); R.days.forEach(function(d){ if (S.days.indexOf(d) < 0) S.days.push(d); }); lsSet("pa-state", JSON.stringify(S)); } if (M === "home") draw(); save(); }).catch(function(){}); }
+function speak(t){ var a = new Audio("/api/tts?q=" + encodeURIComponent(t) + "&k=" + encodeURIComponent(lsGet("planner-pass") || "")); a.play().catch(function(){}); }
 function today(){ return dk(new Date()); }
 function nextNew(){
   var l = [], p = [];
@@ -25,6 +28,7 @@ function nextNew(){
 }
 function due(){ var t = today(); return ITEMS.filter(function(i){ var c = S.cards[i.id]; return c && c.due <= t; }); }
 function addDays(n){ var d = new Date(); d.setDate(d.getDate() + n); return dk(d); }
+function spk(i){ return '<button class="chip" data-say="' + esc(i.a) + '" style="margin-top:10px">Hear it</button>'; }
 function front(i){ return i.t === "l" ? '<div style="font-size:84px;line-height:1.1;font-family:Fraunces,serif">' + i.a + '</div>' : '<div class="big">' + esc(i.c) + '</div>'; }
 function back(i){ return i.t === "l" ? '<div class="big">' + esc(i.b) + '</div><div class="sm" style="margin-top:6px">' + esc(i.c) + '</div>' : '<div style="font-size:30px;font-family:Fraunces,serif">' + i.a + '</div><div class="big" style="margin-top:6px">' + esc(i.b) + '</div>'; }
 function draw(){
@@ -33,13 +37,13 @@ function draw(){
     var i = LN[LI];
     h += '<div class="sm">' + (i ? (LI + 1) + " / " + LN.length : "Done") + '</div><div class="greet">New</div>';
     if (!i) h += '<div class="pnl" style="margin-top:16px"><div class="empty">Added to your cards</div></div><div class="chips" style="margin-top:12px"><button class="chip on" data-m="home">Back</button></div>';
-    else h += '<div class="pnl" style="margin-top:16px;min-height:220px;text-align:center"><div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:10px">' + (i.t === "l" ? front(i) : '<div style="font-size:30px;font-family:Fraunces,serif">' + i.a + '</div>') + (i.t === "l" ? "" : '<div class="big">' + esc(i.b) + '</div>') + (i.t === "l" ? '<div class="big">' + esc(i.b) + '</div>' : "") + '<div class="sm">' + esc(i.c) + '</div></div></div><div class="chips" style="margin-top:12px"><button class="chip on" id="paNext">Got it</button></div>';
+    else h += '<div class="pnl" style="margin-top:16px;min-height:220px;text-align:center"><div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:10px">' + (i.t === "l" ? front(i) : '<div style="font-size:30px;font-family:Fraunces,serif">' + i.a + '</div>') + (i.t === "l" ? "" : '<div class="big">' + esc(i.b) + '</div>') + (i.t === "l" ? '<div class="big">' + esc(i.b) + '</div>' : "") + '<div class="sm">' + esc(i.c) + '</div>' + spk(i) + '</div></div><div class="chips" style="margin-top:12px"><button class="chip on" id="paNext">Got it</button></div>';
   } else if (M === "review"){
     var c = Q[QI];
     h += '<div class="sm">' + (c ? (QI + 1) + " / " + Q.length : "Done") + '</div><div class="greet">Review</div>';
     if (!c) h += '<div class="pnl" style="margin-top:16px"><div class="empty">Nothing due</div></div><div class="chips" style="margin-top:12px"><button class="chip on" data-m="home">Back</button></div>';
     else {
-      h += '<div class="pnl" style="margin-top:16px;min-height:220px;text-align:center"><div style="padding-top:10px">' + front(c) + (SH ? '<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">' + back(c) + '</div>' : "") + '</div></div>';
+      h += '<div class="pnl" style="margin-top:16px;min-height:220px;text-align:center"><div style="padding-top:10px">' + front(c) + (SH ? '<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">' + back(c) + '</div>' : "") + spk(c) + '</div></div>';
       h += SH ? '<div class="chips" style="margin-top:12px"><button class="chip" data-g="again">Again</button><button class="chip on" data-g="good">Good</button><button class="chip" data-g="easy">Easy</button></div>' : '<div class="chips" style="margin-top:12px"><button class="chip on" id="paShow">Show answer</button></div>';
     }
   } else {
@@ -53,6 +57,7 @@ function draw(){
   }
   $("sub").innerHTML = h;
   document.querySelectorAll("#sub [data-m]").forEach(function(b){ b.onclick = function(){ if (b.disabled) return; M = b.dataset.m; if (M === "review"){ Q = due(); QI = 0; SH = false; } if (M === "learn"){ LN = nextNew(); LI = 0; } draw(); }; });
+  document.querySelectorAll("#sub [data-say]").forEach(function(b){ b.onclick = function(){ speak(b.dataset.say); }; });
   var n = $("paNext"); if (n) n.onclick = function(){ var i = LN[LI]; S.cards[i.id] = { due: today(), int: 0 }; LI++; save(); draw(); };
   var s = $("paShow"); if (s) s.onclick = function(){ SH = true; draw(); };
   document.querySelectorAll("#sub [data-g]").forEach(function(b){ b.onclick = function(){
@@ -64,5 +69,5 @@ function draw(){
   }; });
   var d = $("paDone"); if (d) d.onclick = function(){ var k = S.days.indexOf(today()); if (k >= 0) S.days.splice(k, 1); else S.days.push(today()); save(); draw(); };
 }
-window.drawPunjabi = function(){ M = "home"; draw(); };
+window.drawPunjabi = function(){ M = "home"; draw(); if (!SYN) sync(); };
 })();

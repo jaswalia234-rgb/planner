@@ -525,6 +525,22 @@ const OPS = {
     pages.forEach(p => { const pr = p.properties || {}, name = firstTitle(pr).trim(), at = pr.received && pr.received.date ? pr.received.date.start : null; if (!name || !at || /^unknown$|\[bot\]/i.test(name)) return; const k = name.toLowerCase(); if (!m[k]) m[k] = { person: name, app: txt(pr.app), last: at, n: 0 }; m[k].n++; if (at > m[k].last) { m[k].last = at; m[k].app = txt(pr.app); } });
     return { people: Object.values(m).sort((x, y) => x.last < y.last ? -1 : 1) };
   },
+  // ---- Punjabi progress: one undated row in the planner database holding JSON ----
+  async paGet(a) {
+    const q = await notion(`databases/${DB.planner}/query`, "POST", { filter: { property: P.title, title: { equals: "punjabi progress" } }, page_size: 1 });
+    const row = (q.results || []).find(p => !p.archived); if (!row) return { state: null };
+    const r = await notion(`blocks/${row.id}/children?page_size=20`), code = (r.results || []).find(b => b.type === "code");
+    try { return { state: JSON.parse(plain(code.code.rich_text) || "null") }; } catch (e) { return { state: null }; }
+  },
+  async paSet(a) {
+    const js = JSON.stringify(a.state || {}); if (js.length > 1900) throw new Error("too big");
+    const q = await notion(`databases/${DB.planner}/query`, "POST", { filter: { property: P.title, title: { equals: "punjabi progress" } }, page_size: 1 });
+    const row = (q.results || []).find(p => !p.archived), body = { language: "json", rich_text: rt(js) };
+    if (!row) { await notion("pages", "POST", { parent: { database_id: DB.planner }, properties: { [P.title]: { title: rt("punjabi progress") } }, children: [{ object: "block", type: "code", code: body }] }); return { ok: true }; }
+    const r = await notion(`blocks/${row.id}/children?page_size=20`), code = (r.results || []).find(b => b.type === "code");
+    if (code) await notion(`blocks/${code.id}`, "PATCH", { code: body }); else await notion(`blocks/${row.id}/children`, "PATCH", { children: [{ object: "block", type: "code", code: body }] });
+    return { ok: true };
+  },
   // ---- steps: the phone Health Shortcut posts {op:"stepsSet", count}; Home reads today ----
   async stepsSet(a) {
     const count = Math.round(Number(String(a.count).replace(/[^\d.]/g, "")));
