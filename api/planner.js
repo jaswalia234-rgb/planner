@@ -10,7 +10,8 @@ const DB = {
   timetable: "4dfaedaf73e883878ced81f71f607fa6",
   shared: "3e6aedaf73e880648b85dfed8c75a3b1",
   habits: "236aedaf73e8820597e501c00c659bb1",
-  lectures: "3e8aedaf73e880a7956bf4442730576e"
+  lectures: "3e8aedaf73e880a7956bf4442730576e",
+  replies: "439aedaf73e881029d2efad43b9bcb80"
 };
 const P = { title: "Name", date: "Date", preset: "preset", icon: "icon", colour: "colour", source: "source", where: "where" };
 const T = { title: "task", date: "the date", done: "done", urgency: "urgency", category: "category" };
@@ -384,6 +385,32 @@ const OPS = {
   async lectures(a) {
     const r = await notion(`databases/${DB.lectures}/query`, "POST", { page_size: a.n || 20, sorts: [{ timestamp: "created_time", direction: "descending" }] });
     return { notes: (r.results || []).map(p => ({ id: p.id, title: firstTitle(p.properties || {}).trim(), created: p.created_time, url: p.url })).filter(n => n.title) };
+  },
+  // ---- replies: phone notification Shortcuts post here; she replies herself ----
+  async replyAdd(a) {
+    const person = String(a.person || "").trim().slice(0, 120), app = ["WhatsApp", "iMessage", "Outlook", "Gmail"].find(x => x.toLowerCase() === String(a.app || "").toLowerCase()) || "iMessage";
+    if (!person) return { skipped: true };
+    const when = a.time || new Date().toISOString(), preview = String(a.preview || "").slice(0, 300);
+    const open = await queryAll(DB.replies, { filter: { and: [{ property: "person", title: { equals: person } }, { property: "app", select: { equals: app } }, { property: "status", select: { equals: "waiting" } }] } }, 1);
+    const props = { preview: { rich_text: rt(preview) }, received: { date: { start: when } } };
+    if (open.length) await notion(`pages/${open[0].id}`, "PATCH", { properties: props });
+    else await notion("pages", "POST", { parent: { database_id: DB.replies }, properties: Object.assign({ person: { title: rt(person) }, app: { select: { name: app } }, status: { select: { name: "waiting" } } }, props) });
+    return { ok: true };
+  },
+  async replies(a) {
+    const since = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
+    const pages = await queryAll(DB.replies, { filter: { property: "received", date: { on_or_after: since } }, sorts: [{ property: "received", direction: "descending" }] }, 3);
+    const rows = pages.map(p => { const pr = p.properties || {}; return { id: p.id, person: firstTitle(pr).trim(), app: txt(pr.app), preview: txt(pr.preview), received: pr.received && pr.received.date ? pr.received.date.start : null, status: txt(pr.status) || "waiting" }; }).filter(r => r.person);
+    const waiting = rows.filter(r => r.status === "waiting");
+    const last = {}; rows.forEach(r => { const k = r.person.toLowerCase(); if (!last[k]) last[k] = r; });
+    const cut = Date.now() - (a.days || 21) * 864e5;
+    const quiet = Object.values(last).filter(r => r.status !== "waiting" && r.received && new Date(r.received).getTime() < cut).slice(0, 10);
+    return { waiting, quiet };
+  },
+  async replyDone(a) {
+    const ids = [].concat(a.ids || a.id || []);
+    for (const id of ids) await notion(`pages/${id}`, "PATCH", { properties: { status: { select: { name: "replied" } }, replied: { date: { start: new Date().toISOString().slice(0, 10) } } } });
+    return {};
   },
   async ping() { await notion(`databases/${DB.planner}`); return { ok: true }; }
 };

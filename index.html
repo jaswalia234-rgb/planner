@@ -48,7 +48,7 @@ main{flex:1;position:relative;min-width:0}
 .row1 span:first-child{display:flex;gap:12px;align-items:center}
 .sec{display:flex;justify-content:space-between;margin:20px 4px 8px}.sec b{font-family:'Fraunces',serif;font-weight:350;font-size:19px}
 .mg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.mg>a{background:var(--panel);border-radius:22px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12.5px;text-align:center;color:inherit;text-decoration:none}
-.mg>a.soon{opacity:.45}@media (min-width:900px){.mg{grid-template-columns:repeat(6,1fr)}}.back{display:flex;align-items:center;gap:4px;color:var(--mu);font-size:13px;margin:-4px 0 10px -4px}.back svg{width:16px;height:16px}.hd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:var(--line)}.hd.f{background:var(--roset)}.hwk{display:flex;flex:none}.hwk .hd{margin:0 0 0 4px}a.li,.li>a{color:inherit;text-decoration:none}
+.mg>a.soon{opacity:.45}.av{width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--roset);display:grid;place-items:center;flex:none;font-size:13px;align-self:flex-start}.rpl>div{align-items:flex-start}.pv{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}a.btnp,a.btn{text-decoration:none;display:inline-flex;align-items:center}a.btn{color:var(--tx)}a.btnp{color:var(--on)}.li .btnp{padding:9px 16px;font-size:12.5px}@media (min-width:900px){.mg{grid-template-columns:repeat(6,1fr)}}.back{display:flex;align-items:center;gap:4px;color:var(--mu);font-size:13px;margin:-4px 0 10px -4px}.back svg{width:16px;height:16px}.hd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:var(--line)}.hd.f{background:var(--roset)}.hwk{display:flex;flex:none}.hwk .hd{margin:0 0 0 4px}a.li,.li>a{color:inherit;text-decoration:none}
 .mg .ico{width:42px;height:42px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--roset)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chip{padding:8px 14px;border-radius:999px;background:var(--panel);font-size:13px;color:var(--mu)}.chip.on{background:var(--cocoa);color:var(--on)}
 .empty{color:var(--mu);font-size:13px;padding:6px 0}
@@ -144,6 +144,7 @@ function go(p, hash){
   if (p === "planner"){ if (hash) PLANNER.focus(hash); else PLANNER.show(); }
   if (p === "home") loadHome();
   if (p === "todos") drawTodos();
+  if (p === "replies"){ drawReplies(); loadReplies().then(function(){ if (CUR === "replies") drawReplies(); }); }
   if (p === "sub"){ SUBS[SUB](); $("p-sub").scrollTop = 0; document.querySelectorAll("[data-p=more]").forEach(function(b){ b.classList.add("on"); }); }
   history.replaceState(null, "", "#/" + (p === "sub" ? "more/" + SUB : p));
 }
@@ -208,25 +209,28 @@ function drawHome(){
   var waH = '<div class="pnl"><div class="st"><span class="sm">Water</span><button class="pl" id="waterAdd" aria-label="Add a glass">' + ic("plus") + '</button></div><div class="n2">' + wa + ' / 8</div><div style="margin-top:6px">' + dots + '</div></div>';
   var hb = HAB || [], hd = hb.filter(function(x){ return x.done; }).length, hdots = hb.slice(0, 8).map(function(x){ return '<i class="hd' + (x.done ? " f" : "") + '"></i>'; }).join("");
   var habH = '<div class="pnl" data-sub="habits" style="cursor:pointer"><div class="sm">Habits</div><div class="n2">' + (HAB ? hd + " / " + hb.length : "–") + '</div><div style="margin-top:6px">' + hdots + '</div></div>';
+  var wn = waitingList().length;
+  var rpH = RP && !RP.failed ? '<div class="pnl row1" data-go="replies" style="cursor:pointer"><span>' + ic("chat") + 'Waiting on you</span><span class="sm">' + wn + '</span></div>' : "";
   var hwH = '<div class="cols" style="grid-template-columns:1fr 1fr">' + habH + waH + '</div>';
   var upH = nexts.length > (cur ? 0 : 1) ? '<div class="pnl li">' + nexts.slice(cur ? 0 : 1, (cur ? 0 : 1) + 4).map(function(b){ return '<div><span class="sm" style="width:44px">' + hm(b.s) + '</span>' + esc(b.title) + '</div>'; }).join("") + '</div>' : "";
   var dueH = '<div class="pnl"><div class="st"><b class="fr" style="font-size:19px;font-weight:350">Due today</b><span class="sm">' + due.length + '</span></div><div class="li">'
     + (due.length ? due.slice(0, 5).map(function(o){ return '<div><span class="c" data-done="' + o.id + '"></span>' + esc(o.title) + (o.urgency ? '<span class="r">' + esc(o.urgency) + '</span>' : "") + '</div>'; }).join("") : '<div class="empty">Nothing due</div>') + '</div></div>';
   var wide = innerWidth >= 900;
   h += wide
-    ? '<div class="cols" id="homeGrid" style="margin-top:22px"><div class="cols">' + curH + upH + enH + '</div><div class="cols">' + wx + exH + hwH + '</div><div class="cols">' + dueH + '</div></div>'
-    : '<div class="cols" style="margin-top:16px">' + wx + '</div><div class="cols" style="margin-top:12px;grid-template-columns:' + (exH ? "1.3fr 1fr" : "1fr") + '">' + curH + exH + '</div><div class="cols" style="margin-top:12px">' + enH + hwH + dueH + upH + '</div>';
+    ? '<div class="cols" id="homeGrid" style="margin-top:22px"><div class="cols">' + curH + upH + enH + '</div><div class="cols">' + wx + exH + hwH + '</div><div class="cols">' + rpH + dueH + '</div></div>'
+    : '<div class="cols" style="margin-top:16px">' + wx + '</div><div class="cols" style="margin-top:12px;grid-template-columns:' + (exH ? "1.3fr 1fr" : "1fr") + '">' + curH + exH + '</div><div class="cols" style="margin-top:12px">' + enH + hwH + rpH + dueH + upH + '</div>';
   $("home").innerHTML = h;
   document.querySelectorAll("[data-en]").forEach(function(b){ b.onclick = function(){ lsSet("life-energy-" + dk(new Date()), b.dataset.en); drawHome(); }; });
   var wb = $("waterAdd"); if (wb) wb.onclick = function(){ lsSet("life-water-" + dk(new Date()), Math.min(8, water() + 1)); drawHome(); };
   document.querySelectorAll("#p-home [data-focus]").forEach(function(b){ b.onclick = function(){ go("planner", b.dataset.focus); }; });
   document.querySelectorAll("#p-home [data-open]").forEach(function(b){ b.onclick = function(){ go("planner"); }; });
+  document.querySelectorAll("#p-home [data-go]").forEach(function(b){ b.onclick = function(){ go(b.dataset.go); }; });
   document.querySelectorAll("#p-home [data-sub]").forEach(function(b){ b.onclick = function(){ openSub(b.dataset.sub); }; });
   document.querySelectorAll("#p-home [data-done]").forEach(function(c){ c.onclick = function(){ tickTodo(c); }; });
 }
 function loadHome(){
   drawHome();
-  Promise.all([loadToday().catch(function(e){ console.warn(e); }), WX ? null : loadWeather(), loadHabits()]).then(drawHome);
+  Promise.all([loadToday().catch(function(e){ console.warn(e); }), WX ? null : loadWeather(), loadHabits(), loadReplies()]).then(drawHome);
 }
 function tickTodo(c){
   if (c.classList.contains("f")) return;
@@ -296,6 +300,27 @@ function drawUni(){
   if (!LECT) api("lectures", { n: 20 }).then(function(r){ LECT = r.notes || []; }).catch(function(){ LECT = []; }).then(function(){ if (CUR === "sub") drawUni(); });
 }
 
+/* ---------- replies ---------- */
+var RP = null, RPF = "All";
+var OPEN = { WhatsApp: "whatsapp://", iMessage: "sms:", Outlook: "ms-outlook://", Gmail: "googlegmail://" };
+function loadReplies(){ return api("replies", {}).then(function(r){ RP = r; }).catch(function(){ RP = RP || { waiting: [], quiet: [], failed: true }; }); }
+function snoozed(id){ var v = +(lsGet("life-later-" + id) || 0); return v > Date.now(); }
+function ago(iso){ if (!iso) return ""; var d = new Date(iso), m = (Date.now() - d) / 60000; if (m < 60) return Math.max(1, Math.round(m)) + " min"; if (m < 1440) return Math.round(m / 60) + " hr"; var days = Math.round(m / 1440); return days === 1 ? "yesterday" : days < 7 ? DAYS[d.getDay()].slice(0, 3) : d.getDate() + " " + MONTHS[d.getMonth()].slice(0, 3); }
+function waitingList(){ return RP ? RP.waiting.filter(function(r){ return !snoozed(r.id); }) : []; }
+function drawReplies(){
+  var all = waitingList(), list = RPF === "All" ? all : all.filter(function(r){ return r.app === RPF; });
+  var h = '<div class="sm">' + (RP ? all.length + " waiting" : "Loading") + '</div><div class="greet">Replies</div>';
+  h += '<div class="chips" style="margin:14px 0 4px">' + ["All", "WhatsApp", "iMessage", "Outlook", "Gmail"].map(function(x){ return '<button class="chip' + (RPF === x ? " on" : "") + '" data-rf="' + x + '">' + x + '</button>'; }).join("") + '</div>';
+  h += '<div class="pnl li rpl">' + (list.length ? list.map(function(r){
+    return '<div><span class="av">' + esc(r.person[0] || "") + '</span><div style="flex:1;min-width:0"><div><b>' + esc(r.person) + '</b> <span class="sm">' + esc(r.app) + ", " + ago(r.received) + '</span></div><div class="sm pv">' + esc(r.preview) + '</div><div class="row" style="margin-top:8px"><a class="btnp" href="' + (OPEN[r.app] || "#") + '">Open</a><button class="btn" data-later="' + r.id + '">Later</button><button class="btn" data-rdone="' + r.id + '">Done</button></div></div></div>';
+  }).join("") : '<div class="empty">' + (RP ? RP.failed ? "Unavailable" : "Nothing waiting" : "Loading") + '</div>') + '</div>';
+  if (RP && RP.quiet.length) h += '<div class="sec"><b>Not spoken in a while</b></div><div class="pnl li">' + RP.quiet.map(function(r){ return '<div><span class="av">' + esc(r.person[0]) + '</span><div style="flex:1">' + esc(r.person) + '<div class="sm">' + esc(r.app) + ", last " + ago(r.received) + '</div></div><a class="btn" href="' + (OPEN[r.app] || "#") + '">Open</a></div>'; }).join("") + '</div>';
+  $("replies").innerHTML = h;
+  document.querySelectorAll("#replies [data-rf]").forEach(function(b){ b.onclick = function(){ RPF = b.dataset.rf; drawReplies(); }; });
+  document.querySelectorAll("#replies [data-later]").forEach(function(b){ b.onclick = function(){ lsSet("life-later-" + b.dataset.later, Date.now() + 3 * 3600000); drawReplies(); }; });
+  document.querySelectorAll("#replies [data-rdone]").forEach(function(b){ b.onclick = function(){ var id = b.dataset.rdone; RP.waiting = RP.waiting.filter(function(x){ return x.id !== id; }); drawReplies(); api("replyDone", { id: id }).catch(function(){}); }; });
+}
+
 /* ---------- sub pages ---------- */
 var SUB = null;
 var SUBS = { habits: function(){ drawHabits(); Promise.all([HAB ? null : loadHabits(), loadHabitWeek()]).then(function(){ if (SUB === "habits") drawHabits(); }); }, uni: drawUni };
@@ -303,7 +328,6 @@ function openSub(name){ SUB = name; go("sub"); }
 
 /* ---------- replies + more ---------- */
 function drawStatic(){
-  $("replies").innerHTML = '<div class="sm">WhatsApp, iMessage, Outlook, Gmail</div><div class="greet">Replies</div><div class="pnl" style="margin-top:16px"><div class="sm">Not connected yet</div><div style="margin-top:6px">Messages arrive here once the phone notification automations are set up.</div></div>';
   var groups = [["Uni", [["cap","Lecture notes","uni"],["cal","Exams","uni"],["list","Catch-up"]]], ["Plan", [["sun","Habits","habits"],["moon","Routines"],["cal","Sunday reset"]]], ["Self", [["pen","Diary"],["fork","Recipes"],["home","Wardrobe"]]], ["Life", [["list","Money"],["pen","Reading"],["chat","People"]]]];
   var h = '<div class="greet" style="margin-bottom:10px">More</div><div class="pnl row1"><span>' + ic("sort") + 'Sorter</span><span class="sm">Not built yet</span></div>';
   groups.forEach(function(g){ h += '<div class="sec"><b>' + g[0] + '</b></div><div class="mg">' + g[1].map(function(x){ return '<a' + (x[2] ? ' data-sub="' + x[2] + '"' : ' class="soon"') + '><span class="ico">' + ic(x[0]) + '</span>' + x[1] + '</a>'; }).join("") + '</div>'; });

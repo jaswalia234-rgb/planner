@@ -5,10 +5,11 @@
 - `icons.js`: lucide icon paths (`window.__ICONS`).
 - `planner.html`: the old planner, kept for reference only. Not linked from the app.
 - `api/planner.js`: Vercel function on Notion. Env: `NOTION_KEY`, `APP_PASSCODE`. Both pages share the passcode in localStorage `planner-pass`; theme in `life-theme` (auto/light/dark).
+- Replies: Notion "reply queue" DB (439aedaf73e881029d2efad43b9bcb80, under library). iOS 27 Shortcuts notification automations POST op replyAdd {app, person, preview}. No AI drafts, ever; she replies herself. Later = 3 hr snooze on the device.
 - Home: weather from Open-Meteo (London, no key), exams hardcoded in `EXAMS`, Energy and Water stored per day in localStorage for now.
 
 ## Rules
 British spelling, no emoji, no blue, no chatty UI text (dates, times, names, numbers). Show her looks visually before changing them. Never write to the Notion flat page.
 
 ## Next
-Steps on Home (needs a Health Shortcut to send the count), Replies (notification automations), Sorter, More pages, Uni lecture notes with RemNote-style flashcards (question -> answer, review intervals).
+Steps on Home (needs a Health Shortcut to send the count), Sorter, More pages, Uni lecture notes with RemNote-style flashcards (question -> answer, review intervals).
