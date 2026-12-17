@@ -390,12 +390,12 @@ const OPS = {
   // ---- replies: phone notification Shortcuts post here; she replies herself ----
   async replyAdd(a) {
     const person = String(a.person || "").trim().slice(0, 120), app = ["WhatsApp", "iMessage", "Outlook", "Gmail"].find(x => x.toLowerCase() === String(a.app || "").toLowerCase()) || "Message";
-    if (!person) return { skipped: true };
-    const when = a.time || new Date().toISOString(), preview = String(a.preview || "").slice(0, 300);
-    const open = await queryAll(DB.replies, { filter: { and: [{ property: "person", title: { equals: person } }, { property: "app", select: { equals: app } }, { property: "status", select: { equals: "waiting" } }] } }, 1);
+    const who = person || "Unknown";
+    const when = a.time || new Date().toISOString(), preview = String(a.preview || JSON.stringify(a)).slice(0, 300);
+    const open = await queryAll(DB.replies, { filter: { and: [{ property: "person", title: { equals: who } }, { property: "app", select: { equals: app } }, { property: "status", select: { equals: "waiting" } }] } }, 1);
     const props = { preview: { rich_text: rt(preview) }, received: { date: { start: when } } };
     if (open.length) await notion(`pages/${open[0].id}`, "PATCH", { properties: props });
-    else await notion("pages", "POST", { parent: { database_id: DB.replies }, properties: Object.assign({ person: { title: rt(person) }, app: { select: { name: app } }, status: { select: { name: "waiting" } } }, props) });
+    else await notion("pages", "POST", { parent: { database_id: DB.replies }, properties: Object.assign({ person: { title: rt(who) }, app: { select: { name: app } }, status: { select: { name: "waiting" } } }, props) });
     return { ok: true };
   },
   async replies(a) {
