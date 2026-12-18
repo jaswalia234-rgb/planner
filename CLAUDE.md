@@ -34,7 +34,7 @@ Use an installed skill whenever the task fits. Do not wait for her to name it.
 - hyperframes: any video or motion piece, such as a clip, title card or animated overlay.
 - agent-browser: after building a page, open it in a browser to check it works. Screenshots only when a visual check is needed.
 - ponytail: keep code short and the change small. Applies to every coding task.
-- teach: when she asks how or why something works, explain the concept plainly.
+- teach: it only runs when she types /teach, so never start it yourself. When she is learning something (Punjabi, a course topic, how something works), say in one line: "Type /teach for this."
 
 ## Writing to her
 Instructions to her use big text and short, clear numbered steps. Safari only.
