@@ -25,3 +25,16 @@ British spelling, no emoji, no blue, no chatty UI text (dates, times, names, num
 
 ## Next
 Steps tile once the Health Shortcut exists.
+
+## Skills: use them without being asked
+Use an installed skill whenever the task fits. Do not wait for her to name it.
+- frontend-design: any screen, page, tab, sheet or other UI work. Run it before writing markup or CSS. Example: "add a Steps tile to Home" means frontend-design first, then one rough preview.
+- grill-me: before building anything big or unclear. Ask all questions up front in one go, then build. Example: "build the wardrobe lookbook".
+- superpowers (brainstorming, writing-plans): multi-step plans. Plan the Notion data first, then features one at a time. Example: a new app section with its own database.
+- hyperframes: any video or motion piece, such as a clip, title card or animated overlay.
+- agent-browser: after building a page, open it in a browser to check it works. Screenshots only when a visual check is needed.
+- ponytail: keep code short and the change small. Applies to every coding task.
+- teach: it only runs when she types /teach, so never start it yourself. When she is learning something (Punjabi, a course topic, how something works), say in one line: "Type /teach for this."
+
+## Writing to her
+Instructions to her use big text and short, clear numbered steps. Safari only.
