@@ -9,7 +9,16 @@ const DB = {
   todo: "3dcaedaf73e880faa171d9e2c86c3cff",
   timetable: "4dfaedaf73e883878ced81f71f607fa6",
   shared: "3e6aedaf73e880648b85dfed8c75a3b1",
-  habits: "236aedaf73e8820597e501c00c659bb1"
+  habits: "236aedaf73e8820597e501c00c659bb1",
+  lectures: "3e8aedaf73e880a7956bf4442730576e",
+  replies: "439aedaf73e881029d2efad43b9bcb80",
+  sorted: "439aedaf73e8816391c7ca6ea42935c2",
+  diary: "3e0aedaf73e880648824c1b2ebbbdb87",
+  recipes: "411aedaf73e880d79001dc00e56e03c4",
+  finance: "412aedaf73e88092b461f1e3ab068d1a",
+  reading: "41baedaf73e880af810fdbb202f478b0",
+  steps: "439aedaf73e881d2b998e51bf359d0e1",
+  cards: "439aedaf73e8819d8dfbebb2f824518a"
 };
 const P = { title: "Name", date: "Date", preset: "preset", icon: "icon", colour: "colour", source: "source", where: "where" };
 const T = { title: "task", date: "the date", done: "done", urgency: "urgency", category: "category" };
@@ -370,6 +379,246 @@ const OPS = {
     await notion(`pages/${a.id}`, "PATCH", { properties: { [H.status]: val } });
     return {};
   },
+  async habitsRange(a) {
+    const pages = await queryAll(DB.habits, { filter: { and: [{ property: H.date, date: { on_or_after: a.from } }, { property: H.date, date: { on_or_before: a.to } }] } }, 4);
+    const rows = pages.map(p => {
+      const pr = p.properties || {}, st = pr[H.status], d = pr[H.date] && pr[H.date].date;
+      const status = st && st.type === "checkbox" ? (st.checkbox ? "done" : "") : txt(st).toLowerCase();
+      const num = pr.number && pr.number.type === "number" ? pr.number.number : null;
+      return { id: p.id, title: firstTitle(pr).trim(), date: d ? String(d.start).slice(0, 10) : null, status, order: num == null ? 999 : num };
+    }).filter(h => h.title && h.date);
+    return { rows };
+  },
+  async lectures(a) {
+    const r = await notion(`databases/${DB.lectures}/query`, "POST", { page_size: a.n || 20, sorts: [{ timestamp: "created_time", direction: "descending" }] });
+    return { notes: (r.results || []).map(p => ({ id: p.id, title: firstTitle(p.properties || {}).trim(), created: p.created_time, url: p.url })).filter(n => n.title) };
+  },
+  // ---- replies: phone notification Shortcuts post here; she replies herself ----
+  async replyAdd(a) {
+    const person = String(a.person || "").trim().slice(0, 120), app = ["WhatsApp", "iMessage", "Outlook", "Gmail"].find(x => x.toLowerCase() === String(a.app || "").toLowerCase()) || "Message";
+    if (!person) return { skipped: true };
+    let who = person;
+    let body = String(a.preview || "").replace(/\r/g, "");
+    if (body.startsWith(person)) body = body.slice(person.length).replace(/^\s+/, "");
+    // per-app clean-up of what the notification gives us
+    if (/^(whatsapp|messages|outlook|gmail|imessage)$/i.test(who) || /^\d+ (new )?(messages?|emails?) /i.test(body) || /messages? from \d+ chats?/i.test(body)) return { skipped: true };
+    if (app === "WhatsApp") {
+      // groups: "Group: Sender" or "Sender @ Group" -> reply in the group
+      const at = who.match(/^(.+?) @ (.+)$/); if (at) { body = at[1] + ": " + body; who = at[2]; }
+      else { const c = who.match(/^(.+?): (.+)$/); if (c) { body = c[2] + ": " + body; who = c[1]; } }
+      if (/^(Missed (voice|video) call|Incoming (voice|video) call)/i.test(body)) body = body.split("\n")[0];
+    }
+    if (app === "Outlook" || app === "Gmail") {
+      // first remaining line is the subject; skip obvious newsletters and no-reply senders
+      if (/no-?reply|newsletter|notifications?@|do not reply/i.test(who + " " + body.split("\n")[0])) return { skipped: true };
+      const lines = body.split("\n"); if (lines.length > 1) body = lines[0] + ": " + lines.slice(1).join(" ");
+    }
+    if (app === "iMessage" && /^\+?\d[\d\s]{6,}$/.test(who) && /code|verification|otp/i.test(body)) return { skipped: true };
+    who = who.slice(0, 120);
+    const when = a.time || new Date().toISOString(), preview = body.slice(0, 300);
+    const open = await queryAll(DB.replies, { filter: { and: [{ property: "person", title: { equals: who } }, { property: "app", select: { equals: app } }, { property: "status", select: { equals: "waiting" } }] } }, 1);
+    const props = { preview: { rich_text: rt(preview) }, received: { date: { start: when } } };
+    if (open.length) await notion(`pages/${open[0].id}`, "PATCH", { properties: props });
+    else await notion("pages", "POST", { parent: { database_id: DB.replies }, properties: Object.assign({ person: { title: rt(who) }, app: { select: { name: app } }, status: { select: { name: "waiting" } } }, props) });
+    return { ok: true };
+  },
+  async replies(a) {
+    const since = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
+    const pages = await queryAll(DB.replies, { filter: { property: "received", date: { on_or_after: since } }, sorts: [{ property: "received", direction: "descending" }] }, 3);
+    const rows = pages.map(p => { const pr = p.properties || {}; return { id: p.id, person: firstTitle(pr).trim(), app: txt(pr.app), preview: txt(pr.preview), received: pr.received && pr.received.date ? pr.received.date.start : null, status: txt(pr.status) || "waiting" }; }).filter(r => r.person);
+    const waiting = rows.filter(r => r.status === "waiting");
+    const last = {}; rows.forEach(r => { const k = r.person.toLowerCase(); if (!last[k]) last[k] = r; });
+    const cut = Date.now() - (a.days || 21) * 864e5;
+    const quiet = Object.values(last).filter(r => r.status !== "waiting" && r.received && new Date(r.received).getTime() < cut).slice(0, 10);
+    return { waiting, quiet };
+  },
+  async replyDone(a) {
+    const ids = [].concat(a.ids || a.id || []);
+    for (const id of ids) await notion(`pages/${id}`, "PATCH", { properties: { status: { select: { name: "replied" } }, replied: { date: { start: new Date().toISOString().slice(0, 10) } } } });
+    return {};
+  },
+  // ---- sorter: she picks photos, agrees with a list; picture goes to Notion ----
+  async sortSave(a) {
+    const lists = ["Recipes", "Shopping", "Outfits", "Brain stack", "Events", "Places", "Favourite", "Ignore"];
+    const list = lists.includes(a.list) ? a.list : "Ignore";
+    let files = [];
+    if (a.image && list !== "Ignore") {
+      const name = (String(a.title || "photo").replace(/[^\w -]/g, "").slice(0, 40) || "photo") + ".jpg";
+      const up = await notion("file_uploads", "POST", { mode: "single_part", filename: name, content_type: "image/jpeg" });
+      const fd = new FormData();
+      fd.append("file", new Blob([Buffer.from(String(a.image).replace(/^data:[^,]+,/, ""), "base64")], { type: "image/jpeg" }), name);
+      const r = await fetch(NOTION + "file_uploads/" + up.id + "/send", { method: "POST", headers: { "Authorization": `Bearer ${process.env.NOTION_KEY}`, "Notion-Version": VERSION }, body: fd });
+      if (!r.ok) throw new Error("Picture upload failed " + r.status);
+      files = [{ type: "file_upload", file_upload: { id: up.id }, name }];
+    }
+    if (list === "Ignore") return { ok: true };
+    await notion("pages", "POST", { parent: { database_id: DB.sorted }, properties: { Name: { title: rt(a.title || list) }, list: { select: { name: list } }, picture: { files }, added: { date: { start: new Date().toISOString().slice(0, 10) } }, note: { rich_text: rt(a.note || "") } } });
+    return { ok: true };
+  },
+  async sorted(a) {
+    const pages = await queryAll(DB.sorted, { filter: { property: "done", checkbox: { equals: false } }, sorts: [{ property: "added", direction: "descending" }] }, 2);
+    return { items: pages.map(p => { const pr = p.properties || {}; return { id: p.id, title: firstTitle(pr).trim(), list: txt(pr.list), added: pr.added && pr.added.date ? pr.added.date.start : null, url: p.url }; }) };
+  },
+  // ---- diary: her existing "diary entries" DB, one page per date: pink "dear diary" line, then her lowercase text ----
+  async diaryList(a) {
+    const pages = await queryAll(DB.diary, { sorts: [{ property: "the date", direction: "descending" }] }, 2);
+    return { entries: pages.map(p => { const pr = p.properties || {}; return { id: p.id, date: pr["the date"] && pr["the date"].date ? pr["the date"].date.start.slice(0, 10) : null, mood: txt(pr.mood).split(", ")[0] || "" }; }).filter(e => e.date) };
+  },
+  async diaryGet(a) {
+    const r = await notion(`blocks/${a.id}/children?page_size=100`);
+    const lines = (r.results || []).map(b => plain((b.paragraph || {}).rich_text)), first = (lines[0] || "").trim().toLowerCase();
+    return { text: (first === "dear diary" ? lines.slice(1) : lines).join("\n").trim() };
+  },
+  async diarySave(a) {
+    const date = String(a.date || "").slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("bad date");
+    const moods = ["nauseous", "grateful", "happy", "unsure", "upset - no reason", "busy", "philosophical"];
+    const mood = moods.includes(a.mood) ? [{ name: a.mood }] : [];
+    const paras = String(a.text || "").slice(0, 9000).split("\n").map(l => ({ object: "block", type: "paragraph", paragraph: { rich_text: l ? [{ type: "text", text: { content: l.slice(0, 1900) } }] : [] } }));
+    const head = { object: "block", type: "paragraph", paragraph: { rich_text: [{ type: "text", text: { content: "dear diary" }, annotations: { color: "pink" } }] } };
+    const ex = await queryAll(DB.diary, { filter: { property: "the date", date: { equals: date } } }, 1);
+    let id;
+    if (ex.length) {
+      id = ex[0].id;
+      await notion(`pages/${id}`, "PATCH", { properties: { mood: { multi_select: mood } } });
+      const old = await notion(`blocks/${id}/children?page_size=100`);
+      for (const b of old.results || []) await notion(`blocks/${b.id}`, "DELETE");
+      await notion(`blocks/${id}/children`, "PATCH", { children: [head].concat(paras) });
+    } else {
+      const d = new Date(date + "T12:00:00Z"), name = d.getUTCDate() + " " + ["january","february","march","april","may","june","july","august","september","october","november","december"][d.getUTCMonth()];
+      const r = await notion("pages", "POST", { parent: { database_id: DB.diary }, properties: { Name: { title: rt(name) }, "the date": { date: { start: date } }, mood: { multi_select: mood } }, children: [head].concat(paras) });
+      id = r.id;
+    }
+    return { id };
+  },
+  // ---- recipes: the recipes DB plus pictures she sorted as Recipes ----
+  async recipes(a) {
+    const pages = await queryAll(DB.recipes, { sorts: [{ timestamp: "created_time", direction: "descending" }] }, 3);
+    const items = pages.map(p => { const pr = p.properties || {}; return { id: p.id, title: firstTitle(pr).trim(), meal: txt(pr["  meal:"]), made: !!(pr["made?"] && pr["made?"].checkbox), time: txt(pr["time taken:"]), url: p.url }; }).filter(r => r.title);
+    const so = await queryAll(DB.sorted, { filter: { and: [{ property: "list", select: { equals: "Recipes" } }, { property: "done", checkbox: { equals: false } }] } }, 1);
+    const saved = so.map(p => { const pr = p.properties || {}; return { id: p.id, title: firstTitle(pr).trim(), url: p.url }; });
+    return { items, saved };
+  },
+  async recipeMade(a) { await notion(`pages/${a.id}`, "PATCH", { properties: { "made?": { checkbox: !!a.made } } }); return {}; },
+  async savedList(a) {
+    const lists = ["Outfits", "Shopping", "Events", "Places", "Brain stack", "Favourite", "Recipes"];
+    const list = lists.includes(a.list) ? a.list : "Outfits";
+    const pages = await queryAll(DB.sorted, { filter: { and: [{ property: "list", select: { equals: list } }, { property: "done", checkbox: { equals: false } }] }, sorts: [{ property: "added", direction: "descending" }] }, 2);
+    return { items: pages.map(p => { const pr = p.properties || {}, f = ((pr.picture || {}).files || [])[0]; return { id: p.id, title: firstTitle(pr).trim(), added: pr.added && pr.added.date ? pr.added.date.start : null, pic: f ? ((f.file || f.external || {}).url || "") : "", url: p.url }; }) };
+  },
+  async savedDone(a) { await notion(`pages/${a.id}`, "PATCH", { properties: { done: { checkbox: true } } }); return {}; },
+  async money(a) {
+    const from = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+    const pages = await queryAll(DB.finance, { filter: { property: "date", date: { on_or_after: from } }, sorts: [{ property: "date", direction: "descending" }] }, 2);
+    return { rows: pages.map(p => { const pr = p.properties || {}; return { id: p.id, name: firstTitle(pr).trim(), amount: (pr.amount && pr.amount.number) || 0, category: txt(pr.category), dir: txt(pr["in or out"]), date: pr.date && pr.date.date ? pr.date.date.start.slice(0, 10) : null }; }).filter(r => r.date) };
+  },
+  async books(a) {
+    const pages = await queryAll(DB.reading, { sorts: [{ timestamp: "created_time", direction: "descending" }] }, 3);
+    return { books: pages.map(p => { const pr = p.properties || {}, f = ((pr.cover || {}).files || [])[0]; return { id: p.id, title: firstTitle(pr).trim(), author: txt(pr.author), status: txt(pr.status), rating: pr.rating ? pr.rating.number : null, cover: f ? ((f.file || f.external || {}).url || "") : "" }; }).filter(b => b.title) };
+  },
+  async bookStatus(a) {
+    if (!["read", "to be read", "dnf", "reading", "in possession"].includes(a.status)) throw new Error("bad status");
+    await notion(`pages/${a.id}`, "PATCH", { properties: { status: { select: { name: a.status } } } }); return {};
+  },
+  async people(a) {
+    const pages = await queryAll(DB.replies, { sorts: [{ property: "received", direction: "descending" }] }, 5);
+    const m = {};
+    pages.forEach(p => { const pr = p.properties || {}, name = firstTitle(pr).trim(), at = pr.received && pr.received.date ? pr.received.date.start : null; if (!name || !at || /^unknown$|\[bot\]/i.test(name)) return; const k = name.toLowerCase(); if (!m[k]) m[k] = { person: name, app: txt(pr.app), last: at, n: 0 }; m[k].n++; if (at > m[k].last) { m[k].last = at; m[k].app = txt(pr.app); } });
+    return { people: Object.values(m).sort((x, y) => x.last < y.last ? -1 : 1) };
+  },
+  // ---- Punjabi progress: one undated row in the planner database holding JSON ----
+  async paGet(a) {
+    const q = await notion(`databases/${DB.planner}/query`, "POST", { filter: { property: P.title, title: { equals: "punjabi progress" } }, page_size: 1 });
+    const row = (q.results || []).find(p => !p.archived); if (!row) return { state: null };
+    const r = await notion(`blocks/${row.id}/children?page_size=20`), code = (r.results || []).find(b => b.type === "code");
+    try { return { state: JSON.parse(plain(code.code.rich_text) || "null") }; } catch (e) { return { state: null }; }
+  },
+  async paSet(a) {
+    const js = JSON.stringify(a.state || {}); if (js.length > 1900) throw new Error("too big");
+    const q = await notion(`databases/${DB.planner}/query`, "POST", { filter: { property: P.title, title: { equals: "punjabi progress" } }, page_size: 1 });
+    const row = (q.results || []).find(p => !p.archived), body = { language: "json", rich_text: rt(js) };
+    if (!row) { await notion("pages", "POST", { parent: { database_id: DB.planner }, properties: { [P.title]: { title: rt("punjabi progress") } }, children: [{ object: "block", type: "code", code: body }] }); return { ok: true }; }
+    const r = await notion(`blocks/${row.id}/children?page_size=20`), code = (r.results || []).find(b => b.type === "code");
+    if (code) await notion(`blocks/${code.id}`, "PATCH", { code: body }); else await notion(`blocks/${row.id}/children`, "PATCH", { children: [{ object: "block", type: "code", code: body }] });
+    return { ok: true };
+  },
+  // ---- steps: the phone Health Shortcut posts {op:"stepsSet", count}; Home reads today ----
+  async stepsSet(a) {
+    const count = Math.round(Number(String(a.count).replace(/[^\d.]/g, "")));
+    if (!isFinite(count) || count < 0) throw new Error("bad count");
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(a.date || "") ? a.date : new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+    const ex = await queryAll(DB.steps, { filter: { property: "date", date: { equals: date } } }, 1);
+    if (ex.length) await notion(`pages/${ex[0].id}`, "PATCH", { properties: { steps: { number: count } } });
+    else await notion("pages", "POST", { parent: { database_id: DB.steps }, properties: { day: { title: rt(date) }, date: { date: { start: date } }, steps: { number: count } } });
+    return { ok: true, date, count };
+  },
+  async stepsToday(a) {
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(a.date || "") ? a.date : new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+    const ex = await queryAll(DB.steps, { filter: { property: "date", date: { equals: date } } }, 1);
+    return { count: ex.length && ex[0].properties.steps ? ex[0].properties.steps.number : null };
+  },
+  // ---- flashcards: question -> answer, spaced review (Again 1 day, Good x2.2, Easy x3.5) ----
+  async cards(a) {
+    const pages = await queryAll(DB.cards, { sorts: [{ property: "due", direction: "ascending" }] }, 3);
+    return { cards: pages.map(p => { const pr = p.properties || {}; return { id: p.id, q: firstTitle(pr).trim(), a: txt(pr.answer), course: txt(pr.course), due: pr.due && pr.due.date ? pr.due.date.start.slice(0, 10) : null, interval: (pr.interval && pr.interval.number) || 0, reviews: (pr.reviews && pr.reviews.number) || 0 }; }).filter(c => c.q) };
+  },
+  async cardAdd(a) {
+    const q = String(a.q || "").trim().slice(0, 300), ans = String(a.a || "").trim().slice(0, 1900); if (!q || !ans) throw new Error("empty card");
+    const course = ["ST206", "EC2C1", "other"].includes(a.course) ? a.course : "other", today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+    const r = await notion("pages", "POST", { parent: { database_id: DB.cards }, properties: { question: { title: rt(q) }, answer: { rich_text: rt(ans) }, course: { select: { name: course } }, due: { date: { start: today } }, interval: { number: 0 }, reviews: { number: 0 } } });
+    return { id: r.id, due: today };
+  },
+  async cardReview(a) {
+    const g = ["again", "good", "easy"].includes(a.grade) ? a.grade : "good", iv0 = Number(a.interval) || 0;
+    const iv = g === "again" ? 1 : Math.max(g === "easy" ? 4 : 2, Math.round(iv0 * (g === "easy" ? 3.5 : 2.2)));
+    const due = new Date(Date.now() + iv * 864e5).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+    await notion(`pages/${a.id}`, "PATCH", { properties: { due: { date: { start: due } }, interval: { number: iv }, reviews: { number: (Number(a.reviews) || 0) + 1 } } });
+    return { due, interval: iv };
+  },
+  // Suggest cards from a lecture note: a heading (brown, bold or ending in a colon) becomes the question,
+  // the text under it until the next heading becomes the answer. No AI; she ticks which to keep.
+  async lectureCards(a) {
+    const id = String(a.id || ""); if (!/^[0-9a-f-]{32,36}$/i.test(id)) throw new Error("bad id");
+    let blocks = [], cursor;
+    for (let i = 0; i < 4; i++) {
+      const r = await notion(`blocks/${id}/children?page_size=100` + (cursor ? `&start_cursor=${cursor}` : ""));
+      blocks = blocks.concat(r.results || []); if (!r.has_more) break; cursor = r.next_cursor;
+    }
+    const rich = (b) => { const o = b[b.type] || {}; return Array.isArray(o.rich_text) ? o.rich_text : null; };
+    const text = (rt0) => (rt0 || []).map(t => t.type === "equation" ? "$" + ((t.equation || {}).expression || t.plain_text) + "$" : t.plain_text || "").join("").trim();
+    const isHead = (b) => {
+      const r0 = rich(b); if (!r0 || !r0.length) return false;
+      if (/^heading_/.test(b.type)) return true;
+      const t = text(r0); if (!t || t.length > 140) return false;
+      const brown = r0.every(x => /brown/.test((x.annotations || {}).color || "")) || r0.every(x => (x.annotations || {}).bold);
+      return brown && /:\s*$/.test(t);
+    };
+    const cards = []; let cur = null;
+    const flush = () => { if (cur && cur.a.length) { const ans = cur.a.join("\n").slice(0, 1800); cards.push({ q: cur.q, a: ans }); } cur = null; };
+    for (const b of blocks) {
+      if (isHead(b)) {
+        const ht = text(rich(b)).replace(/:\s*$/, "");
+        if (cur && /^(\(?[ivx]+\)|\(?[a-z]\)|\d+[.)])$/i.test(ht)) { cur.a.push(ht); continue; }   // "i)", "ii)" ... stay inside the card above
+        flush(); cur = { q: ht, a: [] }; continue;
+      }
+      if (!cur) continue;
+      if (b.type === "equation") { const ex = ((b.equation || {}).expression || "").trim(); if (ex) cur.a.push("$$" + ex + "$$"); continue; }
+      const r0 = rich(b); if (!r0) continue;
+      const t = text(r0); if (!t) continue;
+      cur.a.push((/list_item/.test(b.type) ? "- " : "") + t);
+    }
+    flush();
+    return { cards: cards.slice(0, 60) };
+  },
+  async cardAddMany(a) {
+    const course = ["ST206", "EC2C1", "other"].includes(a.course) ? a.course : "other", today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+    const list = (a.cards || []).slice(0, 60); let n = 0;
+    for (const c of list) {
+      const q = String(c.q || "").trim().slice(0, 300), ans = String(c.a || "").trim().slice(0, 1900); if (!q || !ans) continue;
+      await notion("pages", "POST", { parent: { database_id: DB.cards }, properties: { question: { title: rt(q) }, answer: { rich_text: rt(ans) }, course: { select: { name: course } }, due: { date: { start: today } }, interval: { number: 0 }, reviews: { number: 0 } } }); n++;
+    }
+    return { added: n };
+  },
+  async cardDelete(a) { await notion(`pages/${a.id}`, "PATCH", { archived: true }); return {}; },
   async ping() { await notion(`databases/${DB.planner}`); return { ok: true }; }
 };
 
