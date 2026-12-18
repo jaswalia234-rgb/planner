@@ -12,7 +12,7 @@ You need: the Pi, its power supply, a microSD card, a card reader for the Mac, a
 3. Open the downloaded file and drag **Raspberry Pi Imager** into Applications.
 4. Put the microSD card into the card reader and plug it into the Mac.
 5. Open **Raspberry Pi Imager**.
-6. Under **Raspberry Pi Device**, choose the model printed on your Pi.
+6. Under **Raspberry Pi Device**, choose **Raspberry Pi 5**.
 7. Under **Operating System**, choose **Raspberry Pi OS (other)**, then **Raspberry Pi OS Lite (64-bit)**.
 8. Under **Storage**, choose your microSD card. Check the size matches. Everything on it will be erased.
 9. Click **Next**, then **Edit Settings** (it may say "Edit settings" or show a cog).
@@ -27,7 +27,7 @@ You need: the Pi, its power supply, a microSD card, a card reader for the Mac, a
 ## Part 2: Start the Pi
 
 17. Put the microSD card into the Pi (slot on the underside).
-18. Plug in the power supply. Do not connect anything else yet.
+18. Plug in the Pi 5 power supply (USB-C, 5V 5A). Do not connect anything else; the Pi stays separate from the hub for now.
 19. Wait 3 minutes for the first start. The green light flickers, then settles.
 
 ## Part 3: Connect from the Mac
@@ -67,6 +67,6 @@ You need: the Pi, its power supply, a microSD card, a card reader for the Mac, a
 
 **Not done:** Nothing was flashed or connected. Not covered yet: moving the Hub server and Notion sync onto the Pi, passwordless SSH key, static address, tablet access, local AI.
 
-**Questions:** Which Pi model is it (needs Pi 3 or later for 64-bit)? Is there an Ethernet cable near the router as a fallback? Wall hub still has no plug socket nearby: where will the Pi live?
+**Questions:** Is there an Ethernet cable near the router as a fallback?
 
 **Next:** Part 2 guide: install Node, copy the Hub server and Notion sync, run them as services, point the tablet at the Pi.
