@@ -13,11 +13,12 @@ def stt(a): return " ".join(s.text for s in model.transcribe(a, language="en", v
 def brain(text):
     r = urllib.request.Request(BRAIN, json.dumps({"text": text}).encode(), {"x-passcode": PASS, "content-type": "application/json"})
     return json.load(urllib.request.urlopen(r, timeout=120))
-PIPER = os.environ.get("PIPER", os.path.expanduser("~/piper/piper")); PVOICE = os.environ.get("PIPER_VOICE", os.path.expanduser("~/piper/voice.onnx"))
+MAC_TTS = os.environ.get("MAC_TTS", "")  # e.g. http://jasmines-macbook-air.local:8790/say : voice P made on the Mac; empty or down = recorded clip instead
 def speak(text):
-    import base64, subprocess
-    if not (os.path.exists(PIPER) and os.path.exists(PVOICE)): return None
-    return base64.b64encode(subprocess.run([PIPER, "-m", PVOICE, "-f", "-"], input=text.encode(), capture_output=True, timeout=60).stdout).decode()
+    import base64
+    if not MAC_TTS: return None
+    r = urllib.request.Request(MAC_TTS, json.dumps({"text": text}).encode(), {"content-type": "application/json"})
+    return base64.b64encode(urllib.request.urlopen(r, timeout=45).read()).decode()
 async def handle(ws):
     buf, quiet, talking = [], 0, False
     async for m in ws:
@@ -44,6 +45,7 @@ async def handle(ws):
             if out.get("say") and not out.get("clip"):
                 try: out["wav"] = await loop.run_in_executor(None, speak, out["say"])
                 except Exception: pass
+                if not out.get("wav"): out["clip"] = "15-huh"  # Mac off: recorded P line
             await ws.send(json.dumps({"heard": ask, **out}))
 async def main():
     async with websockets.serve(handle, "0.0.0.0", int(os.environ.get("VPORT", 8788)), max_size=2**20): await asyncio.Future()
