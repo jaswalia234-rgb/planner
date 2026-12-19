@@ -37,7 +37,7 @@ html,body{height:100%;overflow:hidden;background:#0d0809}
 <script>
 // Shell only: looks, nav, stale notice, listening dot. Screen content comes in step 3 (data via /api/hub).
 const NAV=['Home','Now','Week','Lists','More'];
-const MORE=['Habits','Replies','Money','Reading','Flashcards','Diary','Brain stack','Lights','Mute','Photos','Morning','Wind-down','Exams'];
+const MORE=['Changes','Habits','Replies','Money','Reading','Flashcards','Diary','Brain stack','Lights','Mute','Photos','Morning','Wind-down','Exams'];
 const $=id=>document.getElementById(id),S=$('stage');
 const st={data:{},page:'Home',dusk:null,mic:true,pass:localStorage['planner-pass']||localStorage['hub-pass']||''};
 const STALE_MIN=30;
@@ -75,7 +75,11 @@ const pct=b=>b['progress %']??b.progress??null;
 function reading(){const b=R('reading').map(r=>({t:ttl(r),a:r.author||'',s:r.status||'',p:pct(r),w:r.where||'',c:((r.cover||[])[0]||{}).url||''})),on=b.find(x=>x.s=='reading'),q=b.filter(x=>x.s=='to be read').slice(0,5);
  const tm=st.timer?Math.floor((Date.now()-st.timer)/1000):0,mmss=`${String(Math.floor(tm/60)).padStart(2,'0')}:${String(tm%60).padStart(2,'0')}`;
  return `<div style="height:100%;display:flex;gap:24px"><div class="panel" style="flex:1.2;display:flex;gap:28px">${on&&on.c?`<img src="${on.c}" style="height:100%;max-height:420px;border-radius:20px;align-self:center">`:''}<div style="flex:1;display:flex;flex-direction:column;justify-content:space-between"><div><span class="m">On now${on&&on.w?', '+on.w:''}</span><div style="font:400 60px/1.05 Fraunces,serif;margin:10px 0">${on?on.t:'Nothing on'}</div><div class="m" style="font-size:24px">${on?on.a:''}</div></div><div>${on&&on.p!=null?`<div class="m" style="margin-bottom:10px">${on.p}%</div><div style="height:12px;border-radius:6px;background:var(--track)"><i style="display:block;height:12px;width:${on.p}%;background:var(--acc);border-radius:6px"></i></div>`:''}<div style="display:flex;align-items:center;gap:16px;margin-top:20px"><span style="font:400 40px Fraunces,serif;width:130px">${mmss}</span><span class="bt" data-timer>${st.timer?'Stop':'Start timer'}</span></div></div></div></div><div class="panel" style="flex:.8;overflow:auto"><div class="m">To read</div>${q.map(x=>rowv(x.t,x.w,0)).join('')||'<span class="m">None</span>'}</div></div>`}
-const VIEW={Lists:todos,Habits:habits,Money:money,Reading:reading,Home:home,Now:nowv,Week:week,Day:dayv};
+const snd=n=>{try{const a=new Audio('/audio/'+n+'.wav');a.play().catch(()=>{})}catch(e){}};
+function voice(){return `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;text-align:center"><svg width="260" height="90" viewBox="0 0 260 90">${[10,30,55,80,60,35,70,85,50,25,45,20].map((h,i)=>`<rect x="${i*22}" y="${45-h/2}" width="10" rx="5" height="${h}" fill="var(--acc)" opacity="${.45+i%3*.25}"/>`).join('')}</svg><div class="m" style="font-size:28px">You said</div><div style="font:400 60px/1.1 Fraunces,serif;max-width:900px">${st.said||''}</div><div style="display:flex;gap:14px"><span class="bt" data-go="Changes">Undo</span><span class="bt" data-mute>Mute</span><span class="bt" data-go="Home">Close</span></div></div>`}
+function changes(){const k=st.keep=st.keep||JSON.parse(localStorage['hub-keep']||'{}'),rows=R('changelog');
+ return `<div class="panel" style="height:100%;overflow:auto">${rows.map(r=>{const id=r.id,v=k[id];return `<div style="display:flex;align-items:center;gap:20px;padding:13px 0;border-bottom:1px solid var(--pl);${v=='keep'?'color:var(--mut)':''}"><span class="m" style="width:80px">${(r.time||r.created_time||'').slice(11,16)}</span><span style="flex:1;${v=='undo'?'text-decoration:line-through':''}">${ttl(r)}</span><span class="bt" data-k="${id}:undo" style="height:52px;padding:0 24px;font-size:19px">Undo</span><span class="bt" data-k="${id}:keep" style="height:52px;padding:0 24px;font-size:19px;${v=='keep'?'background:var(--ink);color:var(--onink)':''}">Keep</span></div>`}).join('')||'<span class="m">No changes today</span>'}</div>`}
+const VIEW={Voice:voice,Changes:changes,Lists:todos,Habits:habits,Money:money,Reading:reading,Home:home,Now:nowv,Week:week,Day:dayv};
 function look(){const h=new Date().getHours();const d=st.dusk===null?(h>=18||h<7):st.dusk;S.classList.toggle('dusk',d)}
 function scale(){S.style.transform=`scale(${Math.min(innerWidth/1280,innerHeight/800)})`}
 function tick(){const n=new Date();$('clock').textContent=n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
@@ -90,7 +94,7 @@ function draw(){const p=st.page;
  tick()}
 function mic(on){st.mic=on;$('dot').className='d'+(on?'':' o');$('listen').textContent=on?'listening':'mic off'}
 async function load(){
- try{const r=await fetch('/api/hub?sets=planner,replies,water,todo,habits,finance,reading',{headers:{'x-passcode':st.pass}});
+ try{const r=await fetch('/api/hub?sets=planner,replies,water,changelog,todo,habits,finance,reading',{headers:{'x-passcode':st.pass}});
   if(r.status==401){$('pass').style.display='flex';return}
   const j=await r.json();$('pass').style.display='none';st.data=j.data||{};draw();
   const old=j.stale||(j.data&&Object.values(j.data).some(x=>x.at&&Date.now()-Date.parse(x.at)>STALE_MIN*6e4));
@@ -102,9 +106,15 @@ function stale(old,at){st.lastAt=at||st.lastAt;const el=$('stale');el.style.disp
   $('stalel').textContent=`Data is ${m} minutes old`;
   $('stalet').textContent='Last updated '+new Date(st.lastAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
  else if(old){$('stalel').textContent='No data yet';$('stalet').textContent=''}}
-document.addEventListener('click',e=>{if(e.target.closest('[data-timer]')){st.timer=st.timer?0:Date.now();draw();return}const dd=e.target.closest('[data-day]');if(dd){st.day=dd.dataset.day;st.page='Day';draw();return}const g=e.target.closest('[data-go]');if(g){st.page=g.dataset.go;draw()}});
+document.addEventListener('click',e=>{const kk=e.target.closest('[data-k]');if(kk){const[i,v]=kk.dataset.k.split(':');st.keep[i]=v;localStorage['hub-keep']=JSON.stringify(st.keep);draw();return}
+ if(e.target.closest('[data-mute]')){mic(false);snd('mute');return}if(e.target.closest('[data-timer]')){st.timer=st.timer?0:Date.now();draw();return}const dd=e.target.closest('[data-day]');if(dd){st.day=dd.dataset.day;st.page='Day';draw();return}const g=e.target.closest('[data-go]');if(g){st.page=g.dataset.go;draw()}});
 $('dot').parentElement.onclick=()=>mic(!st.mic);
 $('clock').onclick=()=>{st.dusk=!S.classList.contains('dusk');look()};
 $('pgo').onclick=()=>{st.pass=$('pin').value;localStorage['hub-pass']=st.pass;load()};
+// Wake word: browser speech recognition listens for "pebble" while the mic dot is on. Needs the tablet browser to allow the mic.
+function wake(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;const r=new SR();r.continuous=true;r.interimResults=false;r.lang='en-GB';
+ r.onresult=e=>{if(!st.mic)return;const t=e.results[e.results.length-1][0].transcript.toLowerCase();if(t.includes('pebble')){st.said=t.replace(/.*pebble,?/,'').trim()||'';snd('wake');st.page='Voice';draw()}};
+ r.onend=()=>setTimeout(()=>{try{r.start()}catch(e){}},500);try{r.start()}catch(e){}}
+$('listen').addEventListener('click',()=>{},0);document.addEventListener('pointerdown',()=>{if(!st.wk){st.wk=1;wake()}},{once:true});
 addEventListener('resize',scale);scale();draw();load();setInterval(tick,15e3);setInterval(()=>{if(st.timer&&st.page=='Reading')draw()},1e3);setInterval(load,6e4);
 </script></body></html>
