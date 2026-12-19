@@ -4,6 +4,7 @@ const dir = process.env.HUB_CACHE_DIR || path.join(os.tmpdir(), "hub-cache"), tf
 const REDIRECT = process.env.SPOTIFY_REDIRECT || "http://127.0.0.1:8787/callback";
 const SCOPE = "user-read-currently-playing user-read-playback-state user-modify-playback-state";
 const auth = () => "Basic " + Buffer.from(process.env.SPOTIFY_CLIENT_ID + ":" + process.env.SPOTIFY_CLIENT_SECRET).toString("base64");
+const lyc = new Map();
 let tok = null; // { access, exp }
 const store = () => { try { return JSON.parse(fs.readFileSync(tf, "utf8")); } catch { return {}; } };
 async function token(body) {
@@ -31,6 +32,11 @@ module.exports = async (req, res) => {
     if (u.pathname === "/api/spotify/now") {
       const j = await api("me/player"), t = j.item;
       return res.json(t ? { playing: !!j.is_playing, title: t.name, artist: t.artists.map((a) => a.name).join(", "), cover: (t.album.images[0] || {}).url, ms: j.progress_ms, len: t.duration_ms, shuffle: !!j.shuffle_state, repeat: j.repeat_state || "off" } : { playing: false });
+    }
+    if (u.pathname === "/api/spotify/lyrics") {
+      const q = new URLSearchParams({ track_name: u.searchParams.get("title") || "", artist_name: u.searchParams.get("artist") || "", duration: Math.round(u.searchParams.get("len") / 1000) });
+      const k = q.toString(); if (!lyc.has(k)) { const r = await fetch("https://lrclib.net/api/get?" + k, { headers: { "User-Agent": "wall-hub" } }); lyc.set(k, r.ok ? (await r.json()).syncedLyrics || "" : ""); }
+      return res.json({ lrc: lyc.get(k) });
     }
     if (u.pathname === "/api/spotify/prev") return await api("me/player/previous", "POST"), res.json({ ok: true });
     if (u.pathname === "/api/spotify/shuffle") return await api("me/player/shuffle?state=" + (u.searchParams.get("on") === "1"), "PUT"), res.json({ ok: true });
