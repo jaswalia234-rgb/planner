@@ -1,0 +1,8 @@
+// Run on the Pi or locally: NOTION_KEY=... APP_PASSCODE=... node hub/server.js  (port 8787)
+const http = require("http"), h = require("./hub-api");
+http.createServer((req, res) => {
+  res.status = (c) => ((res.statusCode = c), res);
+  res.json = (o) => (res.setHeader("Content-Type", "application/json"), res.end(JSON.stringify(o)));
+  if (!req.url.startsWith("/api/hub")) return res.status(404).json({});
+  h(req, res).catch((e) => res.status(500).json({ error: e.message }));
+}).listen(process.env.PORT || 8787);
