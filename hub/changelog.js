@@ -7,7 +7,7 @@ const WRITABLE = { planner: "3edaedaf73e8805fa3fdc13490d0a9ce", todo: "3dcaedaf7
 const AREA = { planner: "Planner", todo: "To-dos", habits: "Habits" };
 const base = () => process.env.NOTION_BASE || "https://api.notion.com/v1/";
 async function n(method, path, body) {
-  const r = await fetch(base() + path, { method, headers: { Authorization: `Bearer ${process.env.NOTION_KEY}`, "Notion-Version": "2022-06-28", "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
+  const r = await fetch(base() + path, { method, headers: { ...(process.env.NOTION_KEY ? { Authorization: `Bearer ${process.env.NOTION_KEY}` } : {}), "Notion-Version": "2022-06-28", "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.message || "Notion " + r.status);
   return j;
