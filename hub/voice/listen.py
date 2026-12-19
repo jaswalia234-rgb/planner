@@ -7,12 +7,17 @@ from faster_whisper import WhisperModel
 BRAIN = os.environ.get("BRAIN", "http://localhost:8787/api/brain"); PASS = os.environ.get("PASSCODE", "")
 WAKE = os.environ.get("WAKE", "pebble").lower(); SR = 16000
 # peeble/pebbel/people-ish mishearings still count
-WAKE_RE = re.compile(r"^\W*(hey |hi |ok |okay )?(pebble|pebbel|pebel|peble|pebbles|people|pibble)\b[,.!? ]*(.*)$", re.I | re.S)
+WAKE_RE = re.compile(r"^\W*(hey |hi |ok |okay )?(pebble|pebbel|pebel|peble|pebbles|pebble's|pable|pabble|pebal|people|pibble)\b[,.!? ]*(.*)$", re.I | re.S)
 model = WhisperModel(os.environ.get("STT", "tiny.en"), device="cpu", compute_type="int8")
 def stt(a): return " ".join(s.text for s in model.transcribe(a, language="en", vad_filter=True, beam_size=1)[0]).strip()
 def brain(text):
     r = urllib.request.Request(BRAIN, json.dumps({"text": text}).encode(), {"x-passcode": PASS, "content-type": "application/json"})
     return json.load(urllib.request.urlopen(r, timeout=120))
+PIPER = os.environ.get("PIPER", os.path.expanduser("~/piper/piper")); PVOICE = os.environ.get("PIPER_VOICE", os.path.expanduser("~/piper/voice.onnx"))
+def speak(text):
+    import base64, subprocess
+    if not (os.path.exists(PIPER) and os.path.exists(PVOICE)): return None
+    return base64.b64encode(subprocess.run([PIPER, "-m", PVOICE, "-f", "-"], input=text.encode(), capture_output=True, timeout=60).stdout).decode()
 async def handle(ws):
     buf, quiet, talking = [], 0, False
     async for m in ws:
@@ -36,6 +41,9 @@ async def handle(ws):
             if not ask: continue  # she said only the name: tablet chimes, her next sentence is heard as a command below
             try: out = await loop.run_in_executor(None, brain, ask)
             except Exception as e: out = {"say": "I can't think right now.", "clip": "15-huh", "error": str(e)}
+            if out.get("say") and not out.get("clip"):
+                try: out["wav"] = await loop.run_in_executor(None, speak, out["say"])
+                except Exception: pass
             await ws.send(json.dumps({"heard": ask, **out}))
 async def main():
     async with websockets.serve(handle, "0.0.0.0", int(os.environ.get("VPORT", 8788)), max_size=2**20): await asyncio.Future()

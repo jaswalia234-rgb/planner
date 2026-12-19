@@ -6,5 +6,5 @@ window.PebbleMic = { async start(onReply) {
   const ctx = new AudioContext({ sampleRate: 16000 }), src = ctx.createMediaStreamSource(st), p = ctx.createScriptProcessor(4096, 1, 1);
   p.onaudioprocess = (e) => { if (ws.readyState !== 1 || window.PebbleMute) return; const f = e.inputBuffer.getChannelData(0), o = new Int16Array(f.length); for (let i = 0; i < f.length; i++) o[i] = Math.max(-1, Math.min(1, f[i])) * 32767; ws.send(o.buffer); };
   src.connect(p); p.connect(ctx.destination);
-  ws.onmessage = (m) => { const r = JSON.parse(m.data); if (r.wake) new Audio("/audio/wake.wav").play(); if (r.say !== undefined) { window.PebbleMute = true; const a = new Audio(r.clip ? "/audio/" + r.clip + ".wav" : ""); const done = () => (window.PebbleMute = false); if (r.clip) { a.onended = done; a.play().catch(done); } else done(); onReply && onReply(r); } };
+  ws.onmessage = (m) => { const r = JSON.parse(m.data); if (r.wake) new Audio("/audio/wake.wav").play(); if (r.say !== undefined) { window.PebbleMute = true; const a = new Audio(r.clip ? "/audio/" + r.clip + ".wav" : r.wav ? "data:audio/wav;base64," + r.wav : ""); const done = () => (window.PebbleMute = false); if (r.clip || r.wav) { a.onended = done; a.play().catch(done); } else done(); onReply && onReply(r); } };
 } };

@@ -24,7 +24,7 @@ async function context() {
     `Now ${new Date().toISOString().slice(0, 16)}. Data ${r.stale ? "OLD" : "fresh"}.\nToday's blocks:\n${blocks.map(line).join("\n") || "none"}\nOpen to-dos:\n${todos.map(title).join("\n") || "none"}\nExams:\n${r.exams.rows.map((x) => title(x) + " " + dt(x)).join("\n")}` };
 }
 async function ask(url, model, system, prompt) {
-  const r = await fetch(url + "/api/chat", { method: "POST", signal: AbortSignal.timeout(url === MAC ? 90000 : 45000), body: JSON.stringify({ model, stream: false, messages: [{ role: "system", content: system }, { role: "user", content: prompt }] }) });
+  const r = await fetch(url + "/api/chat", { method: "POST", signal: AbortSignal.timeout(url === MAC ? 90000 : 45000), body: JSON.stringify({ model, stream: false, keep_alive: "60m", options: { num_predict: 90, num_ctx: 1536 }, messages: [{ role: "system", content: system }, { role: "user", content: prompt }] }) });
   if (!r.ok) throw new Error("ollama " + r.status);
   return (await r.json()).message.content.trim();
 }
