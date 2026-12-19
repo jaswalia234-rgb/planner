@@ -9,15 +9,17 @@ const HEAVY = /\b(plan|week|schedule|essay|summar|compare|why|explain|internship
 const SYSTEM = `You are Pebble, a kind, slightly cheeky British assistant on Jasmine's wall hub. Reply in 1-3 short spoken sentences, no lists, no emoji. Use only the data given; if unsure say so. Wake 09:00, sleep 00:00. Study blocks 1-1.5h. If she has not started her day, name ONE tiny first task, gently firm. Never claim to have changed anything: suggest changes as a line "PROPOSE: <what>" at the end.`;
 const CLIPS = { tiny: "21-tiny_first", tired: "22-tired_1", lunch: "24-lunch", brk: "25-break", huh: "15-huh", think: "19-thinking" };
 const today = () => new Date().toISOString().slice(0, 10);
-const title = (r) => { for (const k in r) if (k !== "id" && typeof r[k] === "string" && r[k]) return r[k]; return "untitled"; };
+const TK = ["Name", "task", "Exam", "habit"];
+const title = (r) => { for (const k of TK) if (r[k]) return r[k]; for (const k in r) if (k !== "id" && typeof r[k] === "string" && r[k]) return r[k]; return "untitled"; };
 const dt = (r) => { for (const k in r) if (r[k] && r[k].start) return r[k].start; return ""; };
-const done = (r) => r.Done === true || r.done === true || r.Status === "Done";
+const due = (a, b) => (dt(a) || "9").localeCompare(dt(b) || "9");
+const done = (r) => r.done === true || r.status === "done";
 
 async function context() {
   const r = await hub.get_many(["planner", "timetable", "todo", "exams", "habits"]);
   const d = today(), line = (x) => `${dt(x).slice(11, 16)} ${title(x)}`.trim();
   const blocks = r.planner.rows.filter((x) => dt(x).startsWith(d));
-  const todos = r.todo.rows.filter((x) => !done(x)).slice(0, 12);
+  const todos = r.todo.rows.filter((x) => !done(x)).sort(due).slice(0, 12);
   return { d, blocks, todos, stale: r.stale, text:
     `Now ${new Date().toISOString().slice(0, 16)}. Data ${r.stale ? "OLD" : "fresh"}.\nToday's blocks:\n${blocks.map(line).join("\n") || "none"}\nOpen to-dos:\n${todos.map(title).join("\n") || "none"}\nExams:\n${r.exams.rows.map((x) => title(x) + " " + dt(x)).join("\n")}` };
 }
