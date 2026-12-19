@@ -6,7 +6,7 @@ const hub = require("./hub-api");
 const PI = process.env.OLLAMA_URL || "http://localhost:11434", MAC = process.env.MAC_OLLAMA_URL;
 const PI_MODEL = process.env.OLLAMA_MODEL || "llama3.2:3b", MAC_MODEL = process.env.MAC_OLLAMA_MODEL || "llama3.1:8b";
 const HEAVY = /\b(plan|week|schedule|essay|summar|compare|why|explain|internship|application)\b/i;
-const SYSTEM = `You are Pebble, a kind, slightly cheeky British assistant on Jasmine's wall hub. Reply in 1-3 short spoken sentences, no lists, no emoji. Use only the data given; if unsure say so. Wake 09:00, sleep 00:00. Study blocks 1-1.5h. If she has not started her day, name ONE tiny first task, gently firm. Never claim to have changed anything: suggest changes as a line "PROPOSE: <what>" at the end.`;
+const SYSTEM = `You are Pebble, a kind, slightly cheeky British assistant on Jasmine's wall hub. Reply in 1-3 short spoken sentences, no lists, no emoji. Use only the data given. Never invent blocks or times: if 'Today's blocks' says none, say nothing is planned yet; if unsure say so. Wake 09:00, sleep 00:00. Study blocks 1-1.5h. If she has not started her day, name ONE tiny first task, gently firm. Never claim to have changed anything: suggest changes as a line "PROPOSE: <what>" at the end.`;
 const CLIPS = { tiny: "21-tiny_first", tired: "22-tired_1", lunch: "24-lunch", brk: "25-break", huh: "15-huh", think: "19-thinking" };
 const today = () => new Date().toISOString().slice(0, 10);
 const TK = ["Name", "task", "Exam", "habit"];
@@ -40,8 +40,8 @@ function tiny(ctx) {
   return t ? `Just one thing: ${title(t)}. Five minutes, then see.` : "Just one thing: drink some water and open your first block. Five minutes, then see.";
 }
 function reply(out, model, ctx, clip, face) {
-  const m = out.match(/^PROPOSE:\s*(.+)$/m);
-  return { say: out.replace(/^PROPOSE:.*$/gm, "").trim(), clip, face, model, stale: ctx.stale, proposals: m ? [{ text: m[1], status: "pending" }] : [] };
+  const m = out.match(/PROPOSE:\s*(.+)$/s);
+  return { say: out.replace(/PROPOSE:[\s\S]*$/, "").trim(), clip, face, model, stale: ctx.stale, proposals: m ? [{ text: m[1], status: "pending" }] : [] };
 }
 async function handle(text, heavy) {
   const ctx = await context();
