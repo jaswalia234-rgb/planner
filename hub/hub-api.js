@@ -1,4 +1,4 @@
-// Wall hub data link. READ ONLY: only ever sends Notion queries (POST .../query) and GETs.
+// Wall hub data link. Reads only (Notion queries and GETs); the only writes are in books.js (reading DB) and changelog.js.
 // Never touches the shared calendar or the flat page: they are not in SOURCES.
 // Last-good cache per source: if Notion fails, the last data is served with stale:true and the error.
 // Stale also turns true when the data is older than 30 min.
