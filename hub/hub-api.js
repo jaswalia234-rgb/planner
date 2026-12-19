@@ -11,7 +11,7 @@ const SOURCES = {
   planner:   { db: "3edaedaf73e8805fa3fdc13490d0a9ce", date: "Date", win: [-7, 30] },
   timetable: { db: "4dfaedaf73e883878ced81f71f607fa6" },
   todo:      { db: "3dcaedaf73e880faa171d9e2c86c3cff", date: "the date", win: [-30, 60] },
-  habits:    { db: "236aedaf73e8820597e501c00c659bb1", date: "the date", win: [-30, 0] },
+  habits:    { db: "236aedaf73e8820597e501c00c659bb1", date: "the date", win: [-2, 0] },
   diary:     { db: "3e0aedaf73e880648824c1b2ebbbdb87", date: "the date", win: [-14, 0] },
   reading:   { db: "41baedaf73e880af810fdbb202f478b0" },
   finance:   { db: "412aedaf73e88092b461f1e3ab068d1a", date: "date", win: [-62, 0] },
