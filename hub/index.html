@@ -37,7 +37,7 @@ html,body{height:100%;overflow:hidden;background:#0d0809}
 <script>
 // Shell only: looks, nav, stale notice, listening dot. Screen content comes in step 3 (data via /api/hub).
 const NAV=['Home','Now','Week','Lists','More'];
-const MORE=['Changes','Habits','Replies','Money','Reading','Flashcards','Diary','Brain stack','Lights','Mute','Photos','Morning','Wind-down','Exams'];
+const MORE=['Music','Changes','Habits','Replies','Money','Reading','Flashcards','Diary','Brain stack','Lights','Mute','Photos','Morning','Wind-down','Exams'];
 const $=id=>document.getElementById(id),S=$('stage');
 const st={data:{},page:'Home',dusk:null,mic:true,pass:localStorage['planner-pass']||localStorage['hub-pass']||''};
 const STALE_MIN=30;
@@ -79,12 +79,18 @@ const snd=n=>{try{const a=new Audio('/audio/'+n+'.wav');a.play().catch(()=>{})}c
 function voice(){return `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;text-align:center"><svg width="260" height="90" viewBox="0 0 260 90">${[10,30,55,80,60,35,70,85,50,25,45,20].map((h,i)=>`<rect x="${i*22}" y="${45-h/2}" width="10" rx="5" height="${h}" fill="var(--acc)" opacity="${.45+i%3*.25}"/>`).join('')}</svg><div class="m" style="font-size:28px">You said</div><div style="font:400 60px/1.1 Fraunces,serif;max-width:900px">${st.said||''}</div><div style="display:flex;gap:14px"><span class="bt" data-go="Changes">Undo</span><span class="bt" data-mute>Mute</span><span class="bt" data-go="Home">Close</span></div></div>`}
 function changes(){const k=st.keep=st.keep||JSON.parse(localStorage['hub-keep']||'{}'),rows=R('changelog');
  return `<div class="panel" style="height:100%;overflow:auto">${rows.map(r=>{const id=r.id,v=k[id]||(r.Status=='Kept'?'keep':r.Status=='Undone'?'undo':'');return `<div style="display:flex;align-items:center;gap:20px;padding:13px 0;border-bottom:1px solid var(--pl);${v=='keep'?'color:var(--mut)':''}"><span class="m" style="width:80px">${((r.When||{}).start||r.created_time||'').slice(11,16)}</span><span style="flex:1;${v=='undo'?'text-decoration:line-through':''}">${ttl(r)}</span><span class="bt" data-k="${id}:undo" style="height:52px;padding:0 24px;font-size:19px">Undo</span><span class="bt" data-k="${id}:keep" style="height:52px;padding:0 24px;font-size:19px;${v=='keep'?'background:var(--ink);color:var(--onink)':''}">Keep</span></div>`}).join('')||'<span class="m">No changes today</span>'}</div>`}
-const VIEW={Voice:voice,Changes:changes,Lists:todos,Habits:habits,Money:money,Reading:reading,Home:home,Now:nowv,Week:week,Day:dayv};
+const sp=async(p)=>{try{return await (await fetch('/api/spotify/'+p,{headers:{'x-passcode':st.pass}})).json()}catch(e){return{error:1}}};
+async function music(){const m=st.music=await sp('now');if(st.page=='Music')draw(1)}
+function musicv(){const m=st.music;if(!m)return`<div class="panel" style="height:100%"></div>`;
+ if(m.error)return`<div class="panel" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px"><div class="m">${m.signedIn?'Spotify unavailable':'Spotify not signed in'}</div>${m.signedIn?'':'<a class="bt" href="/spotify/login" style="text-decoration:none">Sign in</a>'}</div>`;
+ if(!m.title)return`<div class="panel" style="height:100%;display:flex;align-items:center;justify-content:center"><span class="m">Nothing playing</span></div>`;
+ return`<div class="panel" style="height:100%;display:flex;gap:40px;align-items:center"><img id="cv" src="${m.cover}" crossorigin="anonymous" style="width:420px;height:420px;border-radius:28px;flex:none"><div style="flex:1"><div style="font:400 64px/1.05 Fraunces,serif">${m.title}</div><div class="m" style="font-size:28px;margin:10px 0 30px">${m.artist}</div><div style="height:10px;border-radius:5px;background:var(--track)"><i style="display:block;height:10px;width:${Math.round(m.ms/m.len*100)}%;background:var(--acc);border-radius:5px"></i></div><div style="display:flex;gap:14px;margin-top:34px"><span class="bt" data-sp="${m.playing?'pause':'play'}">${m.playing?'Pause':'Play'}</span><span class="bt" data-sp="skip">Skip</span></div></div></div>`}
+const VIEW={Music:musicv,Voice:voice,Changes:changes,Lists:todos,Habits:habits,Money:money,Reading:reading,Home:home,Now:nowv,Week:week,Day:dayv};
 function look(){const h=new Date().getHours();const d=st.dusk===null?(h>=18||h<7):st.dusk;S.classList.toggle('dusk',d)}
 function scale(){S.style.transform=`scale(${Math.min(innerWidth/1280,innerHeight/800)})`}
 function tick(){const n=new Date();$('clock').textContent=n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
  if(NAV.includes(st.page)&&st.page=='Home')$('title').textContent=n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});look()}
-function draw(){const p=st.page;
+function draw(q){const p=st.page;if(p=='Music'&&!q&&!st.mt){music();st.mt=setInterval(()=>st.page=='Music'?music():0,5e3)}
  $('title').textContent=p=='Home'?'':p=='Day'?'':p;
  $('dock').style.display=p=='Mute'?'none':'flex';
  $('dock').innerHTML=NAV.map(n=>`<span data-go="${n}" class="${(n==p||(n=='More'&&MORE.includes(p)))?'on':''}">${n}</span>`).join('');
@@ -106,7 +112,7 @@ function stale(old,at){st.lastAt=at||st.lastAt;const el=$('stale');el.style.disp
   $('stalel').textContent=`Data is ${m} minutes old`;
   $('stalet').textContent='Last updated '+new Date(st.lastAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
  else if(old){$('stalel').textContent='No data yet';$('stalet').textContent=''}}
-document.addEventListener('click',e=>{const kk=e.target.closest('[data-k]');if(kk){const[i,v]=kk.dataset.k.split(':');st.keep[i]=v;localStorage['hub-keep']=JSON.stringify(st.keep);draw();return}
+document.addEventListener('click',e=>{const sb=e.target.closest('[data-sp]');if(sb){sp(sb.dataset.sp).then(()=>setTimeout(music,800));return}const kk=e.target.closest('[data-k]');if(kk){const[i,v]=kk.dataset.k.split(':');st.keep[i]=v;localStorage['hub-keep']=JSON.stringify(st.keep);draw();return}
  if(e.target.closest('[data-mute]')){mic(false);snd('mute');return}if(e.target.closest('[data-timer]')){st.timer=st.timer?0:Date.now();draw();return}const dd=e.target.closest('[data-day]');if(dd){st.day=dd.dataset.day;st.page='Day';draw();return}const g=e.target.closest('[data-go]');if(g){st.page=g.dataset.go;draw()}});
 $('dot').parentElement.onclick=()=>mic(!st.mic);
 $('clock').onclick=()=>{st.dusk=!S.classList.contains('dusk');look()};
