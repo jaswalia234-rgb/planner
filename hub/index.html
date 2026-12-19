@@ -27,12 +27,12 @@ html,body{height:100%;overflow:hidden;background:#0d0809}
 .bt{height:64px;padding:0 34px;border-radius:32px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 21px Sora,sans-serif;display:inline-flex;align-items:center;cursor:pointer;white-space:nowrap}
 #pass{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:var(--bg);flex-direction:column;gap:20px}
 #pass input{font:400 28px Sora;padding:14px 24px;border-radius:32px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:center}
-.ct{padding:0 24px;height:60px;font-size:20px;gap:10px}.ct.on{background:var(--ink);color:var(--onink)}.ct.big{height:84px;padding:0 44px;font-size:24px;background:var(--acc);color:var(--onink);border:0}.ic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);cursor:pointer}.ic.on{background:var(--ink);color:var(--onink)}.ic.big{width:92px;height:92px;background:var(--acc);color:var(--onink);border:0}.ic.big svg{width:40px;height:40px}</style></head><body>
+.ct{padding:0 24px;height:60px;font-size:20px;gap:10px}.ct.on{background:var(--ink);color:var(--onink)}.ct.big{height:84px;padding:0 44px;font-size:24px;background:var(--acc);color:var(--onink);border:0}.ic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);cursor:pointer}.ic.on{background:var(--ink);color:var(--onink)}.ic.big{width:92px;height:92px;background:var(--acc);color:var(--onink);border:0}.ic.big svg{width:40px;height:40px}#side{position:absolute;left:0;top:0;bottom:0;width:340px;transform:translateX(-105%);transition:transform .3s;z-index:5;background:var(--bg);border-right:1px solid var(--pl);border-radius:0 40px 40px 0;padding:44px 28px;display:flex;flex-direction:column;gap:6px;overflow:auto;backdrop-filter:blur(22px)}#side.open{transform:none}#side span{padding:14px 20px;border-radius:24px;font-size:24px;cursor:pointer}#side span.on{background:var(--ink);color:var(--onink)}#edge{position:absolute;left:0;top:0;bottom:0;width:40px;z-index:4}</style></head><body>
 <div id="stage">
  <div class="top"><h1 id="title"></h1><div class="status"><span class="st"><span class="d" id="dot"></span><span id="listen">listening</span></span><span id="clock"></span></div></div>
  <div id="body"><div id="stale" class="panel"><span id="stalel" style="font-size:24px"></span><span class="m" id="stalet" style="font-size:21px"></span></div><div id="main"></div></div>
  <div class="dock" id="dock"></div>
- <div id="pass"><div class="m">Passcode</div><input id="pin" type="password" autocomplete="off"><span class="bt" id="pgo">Open</span></div>
+ <div id="edge"></div><div id="side"></div><div id="pass"><div class="m">Passcode</div><input id="pin" type="password" autocomplete="off"><span class="bt" id="pgo">Open</span></div>
 </div>
 <script>
 // Shell only: looks, nav, stale notice, listening dot. Screen content comes in step 3 (data via /api/hub).
@@ -87,6 +87,10 @@ function musicv(){const m=st.music;if(!m)return`<div class="panel" style="height
  if(m.error)return`<div class="panel" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px"><div class="m">${m.signedIn?'Spotify unavailable':'Spotify not signed in'}</div>${m.signedIn?'':'<a class="bt" href="/spotify/login" style="text-decoration:none">Sign in</a>'}</div>`;
  if(!m.title)return`<div class="panel" style="height:100%;display:flex;align-items:center;justify-content:center"><span class="m">Nothing playing</span></div>`;
  return`<div class="panel" style="height:100%;display:flex;gap:40px;align-items:center"><img id="cv" src="${m.cover}" crossorigin="anonymous" style="width:420px;height:420px;border-radius:28px;flex:none"><div style="flex:1"><div style="font:400 64px/1.05 Fraunces,serif">${m.title}</div><div class="m" style="font-size:28px;margin:10px 0 30px">${m.artist}</div><div style="height:10px;border-radius:5px;background:var(--track)"><i style="display:block;height:10px;width:${Math.round(m.ms/m.len*100)}%;background:var(--acc);border-radius:5px"></i></div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:34px"><span class="ic ${m.shuffle?'on':''}" data-sp="shuffle?on=${m.shuffle?0:1}">${I.shuffle}</span><span class="ic" data-sp="prev">${I.prev}</span><span class="ic big" data-sp="${m.playing?'pause':'play'}">${m.playing?I.pause:I.play}</span><span class="ic" data-sp="skip">${I.next}</span><span class="ic ${m.repeat!='off'?'on':''}" data-sp="repeat?s=${{off:'context',context:'track',track:'off'}[m.repeat]}">${m.repeat=='track'?I.rep1:I.rep}</span></div></div></div></div>`}
+const ALL=['Clock','Home','Now','Week','Lists',...MORE];
+function side(o){const e=$('side');e.innerHTML=ALL.map(n=>`<span data-go="${n}" class="${n==st.page?'on':''}">${n}</span>`).join('');e.classList.toggle('open',o)}
+{let x0=null;const E=$('edge');E.addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});E.addEventListener('touchmove',e=>{if(x0!==null&&e.touches[0].clientX-x0>40){x0=null;side(1)}},{passive:true});E.addEventListener('mousedown',()=>side(1));
+$('main').addEventListener('click',()=>$('side').classList.remove('open'),true);$('side').addEventListener('click',()=>setTimeout(()=>$('side').classList.remove('open'),50))}
 const VIEW={Clock:()=>`<div class="clockp" data-go="Home"><b>${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</b><div class="m" style="font-size:34px">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</div></div>`,Music:musicv,Voice:voice,Changes:changes,Lists:todos,Habits:habits,Money:money,Reading:reading,Home:home,Now:nowv,Week:week,Day:dayv};
 function look(){const h=new Date().getHours();const d=st.dusk===null?(h>=18||h<7):st.dusk;S.classList.toggle('dusk',d)}
 function scale(){S.style.transform=`scale(${Math.min(innerWidth/1280,innerHeight/800)})`}
@@ -94,7 +98,7 @@ function tick(){const n=new Date();$('clock').textContent=n.toLocaleTimeString('
  if(NAV.includes(st.page)&&st.page=='Home')$('title').textContent=n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});look()}
 function draw(q){const p=st.page;if(p=='Music'&&!q&&!st.mt){music();st.mt=setInterval(()=>st.page=='Music'?music():0,5e3)}
  $('title').textContent=p=='Home'?'':p=='Day'?'':p;
- $('dock').style.display='none';$('title').onclick=()=>{st.page=p=='More'?'Clock':'More';draw()};
+ $('dock').style.display='none';
  $('dock').innerHTML=NAV.map(n=>`<span data-go="${n}" class="${(n==p||(n=='More'&&MORE.includes(p)))?'on':''}">${n}</span>`).join('');
  $('main').innerHTML=p=='More'?`<div class="grid">${MORE.map(x=>`<div class="panel" data-go="${x}">${x}</div>`).join('')}</div>`
   :VIEW[p]?VIEW[p]():`<div class="panel" style="height:100%"></div>`;
