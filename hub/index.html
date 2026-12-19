@@ -4,7 +4,7 @@
 <style>
 :root{--bg:#F8F2F2;--ink:#2A2024;--onink:#F8F2F2;--mut:#76666B;--line:rgba(42,32,36,.16);--track:rgba(42,32,36,.09);--acc:#7A5240;--panel:rgba(255,255,255,.62);--pl:rgba(42,32,36,.07);--glass:rgba(255,255,255,.55)}
 .dusk{--bg:linear-gradient(180deg,#1C1417 0%,#22161C 46%,#37191F 78%,#52262F 100%);--ink:#F6E9E6;--onink:#1C1416;--mut:#C3ADAE;--line:rgba(246,233,230,.2);--track:rgba(246,233,230,.12);--acc:#FBA3B3;--panel:rgba(255,236,232,.07);--pl:rgba(255,236,232,.14);--glass:rgba(255,236,232,.09)}
-*{box-sizing:border-box;margin:0}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;outline:none}input{-webkit-user-select:text;user-select:text}.clockp{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer}.clockp b{font:400 260px/1 Fraunces,serif}
 html,body{height:100%;overflow:hidden;background:#0d0809}
 #stage{position:fixed;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;background:var(--bg);color:var(--ink);font:400 22px Sora,system-ui,sans-serif;padding:44px 56px 40px;display:flex;flex-direction:column;gap:28px}
 .top{display:flex;justify-content:space-between;align-items:center;color:var(--mut)}
@@ -39,7 +39,7 @@ html,body{height:100%;overflow:hidden;background:#0d0809}
 const NAV=['Home','Now','Week','Lists','More'];
 const MORE=['Music','Changes','Habits','Replies','Money','Reading','Flashcards','Diary','Brain stack','Lights','Mute','Photos','Morning','Wind-down','Exams'];
 const $=id=>document.getElementById(id),S=$('stage');
-const st={data:{},page:'Home',dusk:null,mic:true,pass:localStorage['planner-pass']||localStorage['hub-pass']||''};
+const st={data:{},page:'Clock',dusk:null,mic:true,pass:localStorage['planner-pass']||localStorage['hub-pass']||''};
 const STALE_MIN=30;
 const hm=d=>new Date(d).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
 const dk=d=>new Date(d).toLocaleDateString('en-CA');
@@ -87,14 +87,14 @@ function musicv(){const m=st.music;if(!m)return`<div class="panel" style="height
  if(m.error)return`<div class="panel" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px"><div class="m">${m.signedIn?'Spotify unavailable':'Spotify not signed in'}</div>${m.signedIn?'':'<a class="bt" href="/spotify/login" style="text-decoration:none">Sign in</a>'}</div>`;
  if(!m.title)return`<div class="panel" style="height:100%;display:flex;align-items:center;justify-content:center"><span class="m">Nothing playing</span></div>`;
  return`<div class="panel" style="height:100%;display:flex;gap:40px;align-items:center"><img id="cv" src="${m.cover}" crossorigin="anonymous" style="width:420px;height:420px;border-radius:28px;flex:none"><div style="flex:1"><div style="font:400 64px/1.05 Fraunces,serif">${m.title}</div><div class="m" style="font-size:28px;margin:10px 0 30px">${m.artist}</div><div style="height:10px;border-radius:5px;background:var(--track)"><i style="display:block;height:10px;width:${Math.round(m.ms/m.len*100)}%;background:var(--acc);border-radius:5px"></i></div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:34px"><span class="ic ${m.shuffle?'on':''}" data-sp="shuffle?on=${m.shuffle?0:1}">${I.shuffle}</span><span class="ic" data-sp="prev">${I.prev}</span><span class="ic big" data-sp="${m.playing?'pause':'play'}">${m.playing?I.pause:I.play}</span><span class="ic" data-sp="skip">${I.next}</span><span class="ic ${m.repeat!='off'?'on':''}" data-sp="repeat?s=${{off:'context',context:'track',track:'off'}[m.repeat]}">${m.repeat=='track'?I.rep1:I.rep}</span></div></div></div></div>`}
-const VIEW={Music:musicv,Voice:voice,Changes:changes,Lists:todos,Habits:habits,Money:money,Reading:reading,Home:home,Now:nowv,Week:week,Day:dayv};
+const VIEW={Clock:()=>`<div class="clockp" data-go="Home"><b>${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</b><div class="m" style="font-size:34px">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</div></div>`,Music:musicv,Voice:voice,Changes:changes,Lists:todos,Habits:habits,Money:money,Reading:reading,Home:home,Now:nowv,Week:week,Day:dayv};
 function look(){const h=new Date().getHours();const d=st.dusk===null?(h>=18||h<7):st.dusk;S.classList.toggle('dusk',d)}
 function scale(){S.style.transform=`scale(${Math.min(innerWidth/1280,innerHeight/800)})`}
 function tick(){const n=new Date();$('clock').textContent=n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
  if(NAV.includes(st.page)&&st.page=='Home')$('title').textContent=n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});look()}
 function draw(q){const p=st.page;if(p=='Music'&&!q&&!st.mt){music();st.mt=setInterval(()=>st.page=='Music'?music():0,5e3)}
  $('title').textContent=p=='Home'?'':p=='Day'?'':p;
- $('dock').style.display=p=='Mute'?'none':'flex';
+ $('dock').style.display='none';$('title').onclick=()=>{st.page=p=='More'?'Clock':'More';draw()};
  $('dock').innerHTML=NAV.map(n=>`<span data-go="${n}" class="${(n==p||(n=='More'&&MORE.includes(p)))?'on':''}">${n}</span>`).join('');
  $('main').innerHTML=p=='More'?`<div class="grid">${MORE.map(x=>`<div class="panel" data-go="${x}">${x}</div>`).join('')}</div>`
   :VIEW[p]?VIEW[p]():`<div class="panel" style="height:100%"></div>`;
