@@ -96,3 +96,5 @@ module.exports = async function handler(req, res) {
   res.status(200).json({ now: new Date().toISOString(), stale: got.some((g) => g.stale), data });
 };
 module.exports.SOURCES = SOURCES;
+module.exports.get = get;
+module.exports.get_many = async (names) => { const g = await Promise.all(names.map((n) => get(n))), o = { stale: g.some((x) => x.stale) }; names.forEach((n, i) => (o[n] = g[i])); return o; };
