@@ -87,7 +87,18 @@ function musicv(){const m=st.music;if(!m)return`<div class="panel" style="height
  if(m.error)return`<div class="panel" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px"><div class="m">${m.signedIn?'Spotify unavailable':'Spotify not signed in'}</div>${m.signedIn?'':'<a class="bt" href="/spotify/login" style="text-decoration:none">Sign in</a>'}</div>`;
  if(!m.title)return`<div class="panel" style="height:100%;display:flex;align-items:center;justify-content:center"><span class="m">Nothing playing</span></div>`;
  return`<div class="panel" style="height:100%;display:flex;gap:40px;align-items:center"><img id="cv" src="${m.cover}" crossorigin="anonymous" style="width:420px;height:420px;border-radius:28px;flex:none"><div style="flex:1"><div style="font:400 64px/1.05 Fraunces,serif">${m.title}</div><div class="m" style="font-size:28px;margin:10px 0 30px">${m.artist}</div><div style="height:10px;border-radius:5px;background:var(--track)"><i style="display:block;height:10px;width:${Math.round(m.ms/m.len*100)}%;background:var(--acc);border-radius:5px"></i></div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:34px"><span class="ic ${m.shuffle?'on':''}" data-sp="shuffle?on=${m.shuffle?0:1}">${I.shuffle}</span><span class="ic" data-sp="prev">${I.prev}</span><span class="ic big" data-sp="${m.playing?'pause':'play'}">${m.playing?I.pause:I.play}</span><span class="ic" data-sp="skip">${I.next}</span><span class="ic ${m.repeat!='off'?'on':''}" data-sp="repeat?s=${{off:'context',context:'track',track:'off'}[m.repeat]}">${m.repeat=='track'?I.rep1:I.rep}</span></div></div></div></div>`}
-const VIEW={Music:musicv,Voice:voice,Changes:changes,Lists:todos,Habits:habits,Money:money,Reading:reading,Home:home,Now:nowv,Week:week,Day:dayv};
+const PZ=['Sudoku','Word search','Murdle','Puzzle book'],pz=()=>JSON.parse(localStorage['hub-pz']||'null');
+const mm=t=>`${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;
+function brainv(){const a=pz(),t=dk(Date.now()),rows=R('puzzles').filter(r=>r.Date&&r.Date.start&&dk(r.Date.start)==t);
+ const tot=T=>Math.round(rows.filter(r=>r.Type==T).reduce((x,r)=>x+(r.Seconds||0),0)/60);
+ return `<div style="height:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:20px">${PZ.map(T=>{const on=a&&a.type==T;return `<div class="panel" style="display:flex;flex-direction:column;justify-content:space-between"><div><span class="m">${T}</span><div style="font:400 52px/1 Fraunces,serif;margin-top:14px" ${on?'data-pt':''}>${on?mm(Math.floor((Date.now()-a.at)/1000)):tot(T)+' min'}</div><div class="m" style="margin-top:8px;font-size:20px">${on?'Running':'Today'}</div></div><span class="bt ${on?'ct big':''}" data-pz="${T}" style="justify-content:center">${on?'Stop':a?'Wait':'Start'}</span></div>`}).join('')}</div>`}
+async function pzTap(T){const a=pz();if(a&&a.type!=T)return;
+ if(!a){localStorage['hub-pz']=JSON.stringify({type:T,at:Date.now()});draw();return}
+ const sec=Math.round((Date.now()-a.at)/1000);localStorage.removeItem('hub-pz');draw();
+ try{const r=await fetch('/api/puzzles',{method:'POST',headers:{'x-passcode':st.pass},body:JSON.stringify({type:T,start:new Date(a.at).toISOString(),seconds:sec})});if(!r.ok)throw 0;setTimeout(load,800)}
+ catch(e){const q=JSON.parse(localStorage['hub-pzq']||'[]');q.push({type:T,start:new Date(a.at).toISOString(),seconds:sec});localStorage['hub-pzq']=JSON.stringify(q)}}
+async function pzFlush(){const q=JSON.parse(localStorage['hub-pzq']||'[]'),k=[];for(const x of q){try{const r=await fetch('/api/puzzles',{method:'POST',headers:{'x-passcode':st.pass},body:JSON.stringify(x)});if(!r.ok)k.push(x)}catch(e){k.push(x)}}localStorage['hub-pzq']=JSON.stringify(k)}
+const VIEW={'Brain stack':brainv,Music:musicv,Voice:voice,Changes:changes,Lists:todos,Habits:habits,Money:money,Reading:reading,Home:home,Now:nowv,Week:week,Day:dayv};
 function look(){const h=new Date().getHours();const d=st.dusk===null?(h>=18||h<7):st.dusk;S.classList.toggle('dusk',d)}
 function scale(){S.style.transform=`scale(${Math.min(innerWidth/1280,innerHeight/800)})`}
 function tick(){const n=new Date();$('clock').textContent=n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
@@ -102,7 +113,7 @@ function draw(q){const p=st.page;if(p=='Music'&&!q&&!st.mt){music();st.mt=setInt
  tick()}
 function mic(on){st.mic=on;$('dot').className='d'+(on?'':' o');$('listen').textContent=on?'listening':'mic off'}
 async function load(){
- try{const r=await fetch('/api/hub?sets=planner,replies,water,changelog,todo,habits,finance,reading',{headers:{'x-passcode':st.pass}});
+ try{const r=await fetch('/api/hub?sets=planner,replies,water,puzzles,changelog,todo,habits,finance,reading',{headers:{'x-passcode':st.pass}});
   if(r.status==401){$('pass').style.display='flex';return}
   const j=await r.json();$('pass').style.display='none';st.data=j.data||{};draw();
   const old=j.stale||(j.data&&Object.values(j.data).some(x=>x.at&&Date.now()-Date.parse(x.at)>STALE_MIN*6e4));
@@ -115,7 +126,7 @@ function stale(old,at){st.lastAt=at||st.lastAt;const el=$('stale');el.style.disp
   $('stalet').textContent='Last updated '+new Date(st.lastAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
  else if(old){$('stalel').textContent='No data yet';$('stalet').textContent=''}}
 document.addEventListener('click',e=>{const sb=e.target.closest('[data-sp]');if(sb){sp(sb.dataset.sp).then(()=>setTimeout(music,800));return}const kk=e.target.closest('[data-k]');if(kk){const[i,v]=kk.dataset.k.split(':');fetch('/api/changes',{method:'POST',headers:{'x-passcode':st.pass},body:JSON.stringify({op:v,id:i})}).then(()=>fetch('/api/hub?sets=changelog&fresh=1',{headers:{'x-passcode':st.pass}})).then(r=>r.json()).then(j=>{st.data.changelog=j.data.changelog;draw()});return}
- if(e.target.closest('[data-mute]')){mic(false);snd('mute');return}if(e.target.closest('[data-timer]')){st.timer=st.timer?0:Date.now();draw();return}const dd=e.target.closest('[data-day]');if(dd){st.day=dd.dataset.day;st.page='Day';draw();return}const g=e.target.closest('[data-go]');if(g){st.page=g.dataset.go;draw()}});
+ if(e.target.closest('[data-mute]')){mic(false);snd('mute');return}if(e.target.closest('[data-timer]')){st.timer=st.timer?0:Date.now();draw();return}const pb=e.target.closest('[data-pz]');if(pb){pzTap(pb.dataset.pz);return}const dd=e.target.closest('[data-day]');if(dd){st.day=dd.dataset.day;st.page='Day';draw();return}const g=e.target.closest('[data-go]');if(g){st.page=g.dataset.go;draw()}});
 $('dot').parentElement.onclick=()=>mic(!st.mic);
 $('clock').onclick=()=>{st.dusk=!S.classList.contains('dusk');look()};
 $('pgo').onclick=()=>{st.pass=$('pin').value;localStorage['hub-pass']=st.pass;load()};
@@ -124,5 +135,5 @@ function wake(){const SR=window.SpeechRecognition||window.webkitSpeechRecognitio
  r.onresult=e=>{if(!st.mic)return;const t=e.results[e.results.length-1][0].transcript.toLowerCase();if(t.includes('pebble')){st.said=t.replace(/.*pebble,?/,'').trim()||'';snd('wake');st.page='Voice';draw()}};
  r.onend=()=>setTimeout(()=>{try{r.start()}catch(e){}},500);try{r.start()}catch(e){}}
 $('listen').addEventListener('click',()=>{},0);document.addEventListener('pointerdown',()=>{if(!st.wk){st.wk=1;wake()}},{once:true});
-addEventListener('resize',scale);scale();draw();load();setInterval(tick,15e3);setInterval(()=>{if(st.timer&&st.page=='Reading')draw()},1e3);setInterval(load,6e4);
+addEventListener('resize',scale);scale();draw();load();setInterval(tick,15e3);setInterval(()=>{if(st.timer&&st.page=='Reading')draw()},1e3);setInterval(load,6e4);setInterval(()=>{if(st.page=='Brain stack'&&pz()){const e=document.querySelector('[data-pt]');if(e)e.textContent=mm(Math.floor((Date.now()-pz().at)/1000))}},1e3);setInterval(pzFlush,12e4);
 </script><script src="/voice/mic.js"></script><script>addEventListener("pointerdown",()=>{if(window.PebbleOn)return;window.PebbleOn=1;PebbleMic.start(r=>console.log("pebble",r)).catch(e=>{window.PebbleOn=0;console.log("mic",e)})},{once:false})</script></body></html>
