@@ -29,9 +29,12 @@ module.exports = async (req, res) => {
     }
     if ((req.headers["x-passcode"] || "") !== process.env.APP_PASSCODE) return res.status(401).json({ error: "passcode" });
     if (u.pathname === "/api/spotify/now") {
-      const j = await api("me/player/currently-playing"), t = j.item;
-      return res.json(t ? { playing: !!j.is_playing, title: t.name, artist: t.artists.map((a) => a.name).join(", "), cover: (t.album.images[0] || {}).url, ms: j.progress_ms, len: t.duration_ms } : { playing: false });
+      const j = await api("me/player"), t = j.item;
+      return res.json(t ? { playing: !!j.is_playing, title: t.name, artist: t.artists.map((a) => a.name).join(", "), cover: (t.album.images[0] || {}).url, ms: j.progress_ms, len: t.duration_ms, shuffle: !!j.shuffle_state, repeat: j.repeat_state || "off" } : { playing: false });
     }
+    if (u.pathname === "/api/spotify/prev") return await api("me/player/previous", "POST"), res.json({ ok: true });
+    if (u.pathname === "/api/spotify/shuffle") return await api("me/player/shuffle?state=" + (u.searchParams.get("on") === "1"), "PUT"), res.json({ ok: true });
+    if (u.pathname === "/api/spotify/repeat") return await api("me/player/repeat?state=" + ({ off: 1, context: 1, track: 1 }[u.searchParams.get("s")] ? u.searchParams.get("s") : "off"), "PUT"), res.json({ ok: true });
     if (u.pathname === "/api/spotify/skip") return await api("me/player/next", "POST"), res.json({ ok: true });
     if (u.pathname === "/api/spotify/pause") return await api("me/player/pause", "PUT"), res.json({ ok: true });
     if (u.pathname === "/api/spotify/play") return await api("me/player/play", "PUT"), res.json({ ok: true });
