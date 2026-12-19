@@ -57,6 +57,9 @@ module.exports = async function (req, res) {
   let b = ""; for await (const c of req) b += c;
   let j; try { j = JSON.parse(b); } catch { return res.status(400).json({ error: "json" }); }
   if (!j.text) return res.status(400).json({ error: "text" });
-  res.status(200).json(await handle(String(j.text).slice(0, 500), !!j.heavy));
+  const out = await handle(String(j.text).slice(0, 500), !!j.heavy);
+  // Log each proposal as New (the log row is the only write; the change itself waits for Keep).
+  out.proposals = await Promise.all(out.proposals.map((p) => require("./changelog").log({ text: p.text, said: j.text }).catch(() => p)));
+  res.status(200).json(out);
 };
 module.exports.handle = handle;
