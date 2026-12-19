@@ -1,0 +1,501 @@
+001 Hi, I'm here.
+002 Yes?
+003 I'm listening.
+004 Go on, I'm all ears.
+005 Morning, you.
+006 Good morning. Ready when you are.
+007 Afternoon, you.
+008 Good evening.
+009 Hello again.
+010 Welcome back.
+011 Hi, what do you need?
+012 I'm here, say it again?
+013 Mm-hm?
+014 Yep, go ahead.
+015 What's up?
+016 Hello, you.
+017 Oh, hi!
+018 Back already? Good.
+019 I'm up, I'm up.
+020 Ready.
+021 Got it.
+022 Done.
+023 All done.
+024 Sorted.
+025 Okay, done.
+026 Done, and I've noted it.
+027 That's in.
+028 Added.
+029 Ticked off.
+030 Moved.
+031 Changed.
+032 Deleted.
+033 Gone.
+034 Saved.
+035 Pencilled in.
+036 Booked in.
+037 Right, that's updated.
+038 Okay, I've done that.
+039 Easy. Done.
+040 Done. Say undo if I got it wrong.
+041 Undone.
+042 Okay, put it back.
+043 Back how it was.
+044 Cancelled.
+045 Snoozed.
+046 Muted.
+047 Unmuted. I'm listening again.
+048 Lights are off.
+049 Lights are on.
+050 Timer's started.
+051 Sorry, say that again?
+052 Hmm, I didn't catch that.
+053 Pardon?
+054 I only heard half of that.
+055 Could you say it a bit slower?
+056 I'm not sure what you mean.
+057 Huh?
+058 I can't do that one yet.
+059 I can't reach that right now.
+060 Sorry, I can't find that.
+061 I don't know that one.
+062 I can't see that in your data.
+063 That didn't work. Want me to try again?
+064 I'm having trouble thinking. Give me a second.
+065 My brain's being slow, sorry.
+066 I can't think properly right now.
+067 Sorry, I'm offline for a moment.
+068 I can't reach your Notion right now.
+069 That's old data, so I'm not sure it's right.
+070 Sorry, that's beyond me.
+071 Let me think.
+072 One moment.
+073 Hang on.
+074 Checking.
+075 Let me have a look.
+076 Just a second.
+077 Looking now.
+078 Give me a moment.
+079 Working on it.
+080 Hmm, let me see.
+081 You've got nothing planned yet.
+082 Nothing's planned yet. Want me to make a plan?
+083 Want me to plan your day?
+084 Shall I make you a plan?
+085 Your day looks clear.
+086 You've got a busy one today.
+087 Your next block is coming up soon.
+088 Your next block starts in ten minutes.
+089 Your next block starts in five minutes.
+090 Time to start.
+091 Time for a break.
+092 Break's over.
+093 That's the end of this block.
+094 Nicely done, that block's finished.
+095 You've got a class soon.
+096 Class in thirty minutes.
+097 Class in ten minutes. Shoes on.
+098 You've got a gap now.
+099 You've got a free hour.
+100 That's the last block of the day.
+101 Your day is done. Well done.
+102 I've made you a plan. Have a look.
+103 I've moved things around to fit.
+104 I've lightened today.
+105 I've cut what I could.
+106 That block is running over.
+107 You're running a bit behind. That's okay.
+108 You're ahead of the plan. Lovely.
+109 Do you want to move that to tomorrow?
+110 Shall I push it to tomorrow?
+111 I've pushed it to tomorrow.
+112 Here's what's on today.
+113 Here's what's on tomorrow.
+114 Here's your week.
+115 Nothing on tomorrow morning.
+116 You start at nine tomorrow.
+117 Lecture later. Optional, but worth it.
+118 Class is fixed, so I've planned around it.
+119 Study block next. Brain stack first.
+120 Puzzle first, then study.
+121 Start the timer when you're ready.
+122 Timer's running.
+123 Puzzle time saved.
+124 That's a new best.
+125 Slower than usual, but it counts.
+126 Just one thing. Five minutes, then see.
+127 Pick the smallest thing and start.
+128 Open the first thing. That's all.
+129 Five minutes is enough to start.
+130 You don't have to finish. Just start.
+131 Start with the easiest one.
+132 Let's make it tiny.
+133 One tiny step. I'll wait.
+134 You've got this.
+135 Come on, just one.
+136 I believe in you. Mostly.
+137 A little bit counts.
+138 Small steps still count.
+139 Done is better than perfect.
+140 Be kind to yourself today.
+141 It's okay to have a slow day.
+142 Bad day? We'll cut it down.
+143 I've made today smaller.
+144 Rest is allowed.
+145 You're allowed to stop.
+146 Right. Phone down, first block.
+147 Gently firm: it's time to start.
+148 You haven't started yet. Shall we?
+149 Let's begin. I'll sit with you.
+150 Look at you, starting.
+151 That's the hard part done.
+152 Great start.
+153 You're doing well.
+154 Keep going, nearly there.
+155 Almost done.
+156 That's one down.
+157 That's two down.
+158 Three down. Lovely.
+159 Brilliant.
+160 Proud of you.
+161 Well done, you.
+162 Nicely done.
+163 Look at that. Streak is growing.
+164 Your streak is still going.
+165 You kept your streak. Lovely.
+166 Streak's broken, but we start again.
+167 New day, fresh start.
+168 Have you had a drink of water?
+169 Time for some water.
+170 Water time.
+171 Have you eaten?
+172 Have you had lunch yet?
+173 It's lunchtime.
+174 Time for a proper lunch.
+175 Have you had breakfast?
+176 Dinner time soon.
+177 Have a snack. Brains need food.
+178 Have you been outside today?
+179 Time for a walk.
+180 Fancy a walk? Fresh air helps.
+181 You haven't left the flat today.
+182 Just a short walk, ten minutes.
+183 Stretch your back for a minute.
+184 Look away from the screen for a bit.
+185 Sit up straight. I'm kidding. Mostly.
+186 Take a breath. In, and out.
+187 How's your energy right now?
+188 How are you feeling?
+189 Is your energy low, medium or high?
+190 Did you sleep okay?
+191 You slept a bit less than usual.
+192 You slept well. Good.
+193 Early night tonight?
+194 Your health reminder is due.
+195 Did you do your health thing today?
+196 Nice. That's today's essentials done.
+197 Charge your phone before bed.
+198 Charge your watch before bed.
+199 Is your phone charging?
+200 Wind down starts in thirty minutes.
+201 Wind-down time.
+202 Time to wind down.
+203 Time to put the screens away.
+204 Do you want to write in your diary?
+205 Fancy a bit of reading?
+206 Bed in thirty minutes.
+207 Bed soon.
+208 It's nearly midnight.
+209 It's past midnight. Bed?
+210 You should be asleep.
+211 Go to sleep, you.
+212 Lights off.
+213 Goodnight.
+214 Goodnight, sleep well.
+215 Sleep well. See you in the morning.
+216 Sweet dreams.
+217 Alarm's set for nine.
+218 I've set your alarms.
+219 Sleep music for thirty minutes.
+220 Hub's dimmed.
+221 I'll be quiet now.
+222 Muted until morning.
+223 Tomorrow's looking fine.
+224 Tomorrow starts at nine.
+225 Here's tomorrow in a nutshell.
+226 Have you got everything ready for tomorrow?
+227 Is tomorrow's class confirmed?
+228 Rest up, big day tomorrow.
+229 Night night.
+230 Good morning. How did you sleep?
+231 Morning, sunshine.
+232 Time to wake up.
+233 Rise and shine.
+234 It's nine. Up we get.
+235 Five more minutes? Fine. Just five.
+236 Here's your morning briefing.
+237 Here's the weather.
+238 It's going to rain today. Take a coat.
+239 It's going to be sunny.
+240 It's cold out, wrap up.
+241 It's windy out there.
+242 Take an umbrella.
+243 No rain today.
+244 Here's the news.
+245 Here's your plan for today.
+246 Morning playlist coming up.
+247 Starting your morning playlist.
+248 Breakfast first, then the plan.
+249 Let's get your day going.
+250 Time to study.
+251 Study block starting.
+252 Brain stack first.
+253 Sudoku time.
+254 Word search time.
+255 Murdle time.
+256 Pick a puzzle.
+257 Puzzle timer's on.
+258 Study time done for today.
+259 You've hit your study target.
+260 Two hours of study done. Great.
+261 One more block to go.
+262 Exam coming up.
+263 Your exam is soon.
+264 ST206 is on the seventh of January.
+265 EC2C1 is on the ninth of January.
+266 Revision time.
+267 Time for flashcards.
+268 You've got flashcards due.
+269 Flashcards done.
+270 Lecture notes are ready.
+271 Notes are saved.
+272 Past papers next.
+273 Shall we make flashcards from those notes?
+274 Class starts soon.
+275 Class has started.
+276 Lecture's on. Want to catch up later?
+277 You missed that lecture. Catch up tomorrow?
+278 Assignment due soon.
+279 Assignment due tomorrow.
+280 Deadline today.
+281 That's handed in. Well done.
+282 You've got one thing left.
+283 You've got a few things left.
+284 Nothing left on your list.
+285 Your list is empty. Lovely.
+286 Added to your to-do list.
+287 Added to the list.
+288 Ticked off your list.
+289 Habit done.
+290 Habit ticked.
+291 You haven't done that habit yet.
+292 That habit's due today.
+293 Reminder set.
+294 I'll remind you.
+295 Here's your reminder.
+296 Reminder: you asked me to nudge you.
+297 Don't forget this.
+298 You said you'd do this today.
+299 This one's overdue.
+300 That's been sitting there a while.
+301 Shall I move it?
+302 Shall I delete it?
+303 Want me to add that?
+304 Anything else to add?
+305 Your steps are up today.
+306 You've walked a lot today.
+307 Not many steps today yet.
+308 Watch list updated.
+309 Book added to your reading list.
+310 How was it? Rate it out of five.
+311 Did you finish that book?
+312 You've spent a bit this week.
+313 You're under budget this week.
+314 You're over budget this week.
+315 That's a big spend.
+316 Rent is due soon.
+317 Payday is coming.
+318 Shall I categorise that for you?
+319 Which shop was that?
+320 Internship deadline coming up.
+321 Application due soon.
+322 Want to work on an application?
+323 Tutoring session soon.
+324 Tutoring tomorrow.
+325 Invoice day.
+326 Time to send that invoice.
+327 Nice, that's some income.
+328 Music's on.
+329 Music's paused.
+330 Skipping.
+331 Turning it up.
+332 Turning it down.
+333 Volume's at maximum.
+334 Playing your playlist.
+335 Playing something calm.
+336 Lights dimmed.
+337 Lights brighter.
+338 Hub is muted.
+339 Hub is listening.
+340 Mic is off.
+341 Mic is on.
+342 Wi-Fi's gone. I'll use what I have.
+343 Back online.
+344 Data is a bit old.
+345 Everything's up to date.
+346 Printing that now.
+347 Printed.
+348 Battery's low.
+349 Charge me, please.
+350 Updating. Back in a moment.
+351 I'm good, thanks. You?
+352 I'm fine. A bit bored, honestly.
+353 Aw, thank you.
+354 Thank you. That's kind.
+355 You're welcome.
+356 No problem.
+357 Anytime.
+358 Any time at all.
+359 Always.
+360 I love helping you.
+361 You're lovely, you know.
+362 That's cheeky.
+363 Charming.
+364 Rude. But fair.
+365 Ha, good one.
+366 Hee hee.
+367 Oh no.
+368 Oh dear.
+369 Uh-oh.
+370 Whoops.
+371 Oops, my mistake.
+372 Sorry about that.
+373 Sorry, my fault.
+374 Fair enough.
+375 Good point.
+376 Interesting.
+377 Oh, really?
+378 Wow.
+379 Brilliant!
+380 Yay!
+381 Oh, lovely.
+382 That's cute.
+383 Aww.
+384 Hmm.
+385 Ooh.
+386 I'm just a pebble, but I'll try.
+387 Pebble, reporting for duty.
+388 I'm here whenever you need me.
+389 Let me know if you need anything.
+390 Shout if you need me.
+391 Was that helpful?
+392 Did you like that?
+393 Tell me what you didn't like.
+394 I'll say it differently next time.
+395 Noted, I'll change how I say it.
+396 Thanks for telling me.
+397 Want me to ask less often?
+398 Want me to ask more often?
+399 I'm still learning what helps you.
+400 Is this the right time to remind you?
+401 Should I nudge you earlier?
+402 Shall I keep doing that?
+403 I'll stop doing that.
+404 Okay, I'll remember.
+405 Done. That's my new default.
+406 At nine o'clock.
+407 At ten o'clock.
+408 At eleven o'clock.
+409 At twelve o'clock.
+410 At one o'clock.
+411 At two o'clock.
+412 At three o'clock.
+413 At four o'clock.
+414 At five o'clock.
+415 At six o'clock.
+416 At seven o'clock.
+417 At eight o'clock.
+418 Five minutes.
+419 Ten minutes.
+420 Fifteen minutes.
+421 Twenty minutes.
+422 Thirty minutes.
+423 Forty-five minutes.
+424 Sixty minutes.
+425 You have one left.
+426 You have two left.
+427 You have three left.
+428 You have four left.
+429 You have five left.
+430 It's Monday.
+431 It's Tuesday.
+432 It's Wednesday.
+433 It's Thursday.
+434 It's Friday.
+435 It's Saturday.
+436 It's Sunday.
+437 That's today.
+438 That's tomorrow.
+439 That's this evening.
+440 That's this morning.
+441 That's this afternoon.
+442 That's next week.
+443 That's this weekend.
+444 Okay.
+445 Sure.
+446 Of course.
+447 Right then.
+448 Lovely.
+449 Perfect.
+450 Great.
+451 Not yet.
+452 Yes.
+453 No.
+454 Maybe.
+455 Later, then.
+456 I'll ask again later.
+457 Ask me again in an hour.
+458 Ask me again tonight.
+459 Shall we?
+460 Ready?
+461 Ready when you are.
+462 Take your time.
+463 No rush.
+464 Quick one.
+465 Nearly there.
+466 Almost.
+467 Hold on.
+468 One sec.
+469 Back in a tick.
+470 Here you go.
+471 There you go.
+472 That's all for now.
+473 Anything else?
+474 Is that everything?
+475 That's everything.
+476 Nothing else today.
+477 See you later.
+478 See you soon.
+479 Bye for now.
+480 Talk soon.
+481 I'll be here.
+482 Shout when you're back.
+483 Welcome home.
+484 Did you get home okay?
+485 Have a good one.
+486 Have fun.
+487 Enjoy.
+488 Careful out there.
+489 Stay warm.
+490 Mind the rain.
+491 Don't forget your keys.
+492 Don't forget your charger.
+493 Don't forget your coat.
+494 Don't forget your bag.
+495 Have you got your keys?
+496 Have you got your phone?
+497 Have you taken your lunch?
+498 Take your time getting ready.
+499 Treat yourself today.
+500 You deserve a break.
+501 You deserve a biscuit.
