@@ -39,24 +39,41 @@ html,body{height:100%;overflow:hidden;background:#0d0809}
 const NAV=['Home','Now','Week','Lists','More'];
 const MORE=['Replies','Money','Reading','Flashcards','Diary','Brain stack','Lights','Mute','Photos','Morning','Wind-down','Exams'];
 const $=id=>document.getElementById(id),S=$('stage');
-const st={page:'Home',dusk:null,mic:true,pass:localStorage['planner-pass']||localStorage['hub-pass']||''};
+const st={data:{},page:'Home',dusk:null,mic:true,pass:localStorage['planner-pass']||localStorage['hub-pass']||''};
 const STALE_MIN=30;
+const hm=d=>new Date(d).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const dk=d=>new Date(d).toLocaleDateString('en-CA');
+const blocks=()=>((st.data.planner||{}).rows||[]).filter(r=>r.Date&&r.Date.start&&r.Date.start.length>10).map(r=>({t:r.Name||'',s:Date.parse(r.Date.start),e:r.Date.end?Date.parse(r.Date.end):Date.parse(r.Date.start)+36e5})).sort((a,b)=>a.s-b.s);
+const dot=f=>`<span style="width:26px;height:26px;border-radius:50%;flex:none;border:1.5px solid var(--mut);${f?'background:var(--acc);border-color:transparent':''}"></span>`;
+const tile=(t,big,sub,go)=>`<div class="panel" ${go?`data-go="${go}"`:''} style="display:flex;flex-direction:column;justify-content:space-between;padding:22px 24px"><span class="m" style="font-size:21px">${t}</span><div><div style="font:400 52px/1 Fraunces,serif">${big}</div><div class="m" style="font-size:20px;margin-top:6px">${sub}</div></div></div>`;
+function now(){const n=Date.now(),b=blocks();return{cur:b.find(x=>x.s<=n&&n<x.e),next:b.find(x=>x.s>n),all:b}}
+function home(){const {cur,next}=now(),rp=((st.data.replies||{}).rows||[]).filter(r=>(r.status||'waiting')=='waiting'),w=((st.data.water||{}).rows||[]).length;
+ const lead=cur?`<span class="m">Now, until ${hm(cur.e)}</span><div style="font:400 96px/1 Fraunces,serif;margin-top:10px">${cur.t}</div><div class="m" style="margin-top:12px;font-size:24px">${Math.max(0,Math.round((cur.e-Date.now())/6e4))} minutes left</div>`:`<span class="m">Now</span><div style="font:400 96px/1 Fraunces,serif;margin-top:10px">Free</div>`;
+ return `<div style="height:100%;display:grid;grid-template-columns:1.5fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:20px"><div class="panel" data-go="Now" style="grid-row:span 2">${lead}</div>${tile('Next',next?hm(next.s):'None',next?next.t:'Nothing planned','Week')}${tile('Lights','Off','Tapo from January','Lights')}${tile('Replies',rp.length,rp.length?'Oldest: '+(rp.sort((a,b)=>Date.parse(a.received)-Date.parse(b.received))[0].person||''):'None waiting','Replies')}${tile('Water',w+' of 8','Today')}</div>`}
+function nowv(){const {cur,next}=now();return `<div class="panel" style="height:100%;display:flex;flex-direction:column;justify-content:space-between"><div><span class="m">${cur?'Now, '+hm(cur.s)+' to '+hm(cur.e):'Now'}</span><div style="font:400 120px/1 Fraunces,serif;margin-top:14px">${cur?cur.t:'Free'}</div></div><div class="m" style="font-size:26px">${next?'Next, '+hm(next.s)+', '+next.t:'Nothing else planned'}</div></div>`}
+function week(){const b=blocks(),out=[];for(let i=0;i<7;i++){const d=new Date(Date.now()+i*864e5),k=dk(d),xs=b.filter(x=>dk(x.s)==k);
+ out.push(`<div class="panel" data-day="${k}" style="padding:20px;cursor:pointer;overflow:hidden"><div class="m" style="font-size:20px">${d.toLocaleDateString('en-GB',{weekday:'short'})}</div><div style="font:400 40px Fraunces,serif;margin-bottom:10px">${d.getDate()}</div>${xs.slice(0,6).map(x=>`<div style="font-size:17px;margin:4px 0"><span class="m">${hm(x.s)}</span> ${x.t}</div>`).join('')}</div>`)}
+ return `<div style="height:100%;display:grid;grid-template-columns:repeat(7,1fr);gap:12px">${out.join('')}</div>`}
+function dayv(){const k=st.day||dk(Date.now()),xs=blocks().filter(x=>dk(x.s)==k);st.title=new Date(k).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+ return `<div class="panel" style="height:100%;overflow:auto">${xs.length?xs.map(x=>`<div style="display:flex;align-items:center;gap:20px;padding:14px 0;border-bottom:1px solid var(--pl)">${dot(x.e<Date.now())}<span class="m" style="width:230px;white-space:nowrap">${hm(x.s)} to ${hm(x.e)}</span><span style="flex:1;${x.e<Date.now()?'color:var(--mut)':''}">${x.t}</span></div>`).join(''):'<span class="m">Nothing planned</span>'}</div>`}
+const VIEW={Home:home,Now:nowv,Week:week,Day:dayv};
 function look(){const h=new Date().getHours();const d=st.dusk===null?(h>=18||h<7):st.dusk;S.classList.toggle('dusk',d)}
 function scale(){S.style.transform=`scale(${Math.min(innerWidth/1280,innerHeight/800)})`}
 function tick(){const n=new Date();$('clock').textContent=n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
  if(NAV.includes(st.page)&&st.page=='Home')$('title').textContent=n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});look()}
 function draw(){const p=st.page;
- $('title').textContent=p=='Home'?'':p;
+ $('title').textContent=p=='Home'?'':p=='Day'?'':p;
  $('dock').style.display=p=='Mute'?'none':'flex';
  $('dock').innerHTML=NAV.map(n=>`<span data-go="${n}" class="${(n==p||(n=='More'&&MORE.includes(p)))?'on':''}">${n}</span>`).join('');
  $('main').innerHTML=p=='More'?`<div class="grid">${MORE.map(x=>`<div class="panel" data-go="${x}">${x}</div>`).join('')}</div>`
-  :`<div class="panel" style="height:100%;display:flex;align-items:center;justify-content:center" class="m">${MORE.includes(p)||NAV.includes(p)?'':''}</div>`;
+  :VIEW[p]?VIEW[p]():`<div class="panel" style="height:100%"></div>`;
+ if(p=='Day')$('title').textContent=st.title;
  tick()}
 function mic(on){st.mic=on;$('dot').className='d'+(on?'':' o');$('listen').textContent=on?'listening':'mic off'}
 async function load(){
- try{const r=await fetch('/api/hub?sets=planner',{headers:{'x-passcode':st.pass}});
+ try{const r=await fetch('/api/hub?sets=planner,replies,water',{headers:{'x-passcode':st.pass}});
   if(r.status==401){$('pass').style.display='flex';return}
-  const j=await r.json();$('pass').style.display='none';
+  const j=await r.json();$('pass').style.display='none';st.data=j.data||{};draw();
   const old=j.stale||(j.data&&Object.values(j.data).some(x=>x.at&&Date.now()-Date.parse(x.at)>STALE_MIN*6e4));
   const at=Object.values(j.data||{}).map(x=>x.at).filter(Boolean).sort()[0];
   stale(old,at)}
@@ -66,7 +83,7 @@ function stale(old,at){st.lastAt=at||st.lastAt;const el=$('stale');el.style.disp
   $('stalel').textContent=`Data is ${m} minutes old`;
   $('stalet').textContent='Last updated '+new Date(st.lastAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
  else if(old){$('stalel').textContent='No data yet';$('stalet').textContent=''}}
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){st.page=g.dataset.go;draw()}});
+document.addEventListener('click',e=>{const dd=e.target.closest('[data-day]');if(dd){st.day=dd.dataset.day;st.page='Day';draw();return}const g=e.target.closest('[data-go]');if(g){st.page=g.dataset.go;draw()}});
 $('dot').parentElement.onclick=()=>mic(!st.mic);
 $('clock').onclick=()=>{st.dusk=!S.classList.contains('dusk');look()};
 $('pgo').onclick=()=>{st.pass=$('pin').value;localStorage['hub-pass']=st.pass;load()};
