@@ -24,6 +24,7 @@ const SOURCES = {
   sleep:     { db: "43baedaf73e88105bf4decf930de528b" },
   puzzles:   { db: "43baedaf73e881fc88f4f34de4e3a5f7" },
   changelog: { db: "43baedaf73e881578ed0d0dc4b0b2541" },
+  watch:     { db: "43baedaf73e88198966ceddeb97e93de" },
   feedback:  { db: "43baedaf73e88174aeafc905bb94150e" }
 };
 const mem = {}; // name -> { at, data }
