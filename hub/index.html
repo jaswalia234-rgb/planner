@@ -1,0 +1,74 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..600&family=Sora:wght@300..600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8F2F2;--ink:#2A2024;--onink:#F8F2F2;--mut:#76666B;--line:rgba(42,32,36,.16);--track:rgba(42,32,36,.09);--acc:#7A5240;--panel:rgba(255,255,255,.62);--pl:rgba(42,32,36,.07);--glass:rgba(255,255,255,.55)}
+.dusk{--bg:linear-gradient(180deg,#1C1417 0%,#22161C 46%,#37191F 78%,#52262F 100%);--ink:#F6E9E6;--onink:#1C1416;--mut:#C3ADAE;--line:rgba(246,233,230,.2);--track:rgba(246,233,230,.12);--acc:#FBA3B3;--panel:rgba(255,236,232,.07);--pl:rgba(255,236,232,.14);--glass:rgba(255,236,232,.09)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#0d0809}
+#stage{position:fixed;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;background:var(--bg);color:var(--ink);font:400 22px Sora,system-ui,sans-serif;padding:44px 56px 40px;display:flex;flex-direction:column;gap:28px}
+.top{display:flex;justify-content:space-between;align-items:center;color:var(--mut)}
+.top h1{font:400 30px Fraunces,serif;color:var(--ink)}
+.status{display:flex;gap:22px;align-items:center}
+.st{display:flex;gap:9px;align-items:center}
+.d{width:12px;height:12px;border-radius:50%;background:var(--acc)}.d.o{background:none;border:2px solid var(--mut)}
+#clock{color:var(--ink);font:400 28px Fraunces,serif}
+.panel{background:var(--panel);border:1px solid var(--pl);border-radius:40px;padding:28px;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.m{color:var(--mut)}
+#body{flex:1;min-height:0;display:flex;flex-direction:column;gap:20px}
+#stale{display:none;justify-content:space-between;align-items:center;padding:18px 30px}
+.dim #main{opacity:.8}
+#main{flex:1;min-height:0}
+.dock{align-self:center;display:flex;gap:6px;padding:7px;border-radius:999px;background:var(--glass);border:1px solid var(--pl);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.dock span{padding:15px 28px;border-radius:999px;font-size:20px;color:var(--mut);cursor:pointer}
+.dock span.on{background:var(--ink);color:var(--onink)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;height:100%}
+.grid .panel{cursor:pointer;display:flex;align-items:flex-end;font-size:26px}
+.bt{height:64px;padding:0 34px;border-radius:32px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 21px Sora,sans-serif;display:inline-flex;align-items:center;cursor:pointer}
+#pass{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:var(--bg);flex-direction:column;gap:20px}
+#pass input{font:400 28px Sora;padding:14px 24px;border-radius:32px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:center}
+</style></head><body>
+<div id="stage">
+ <div class="top"><h1 id="title"></h1><div class="status"><span class="st"><span class="d" id="dot"></span><span id="listen">listening</span></span><span id="clock"></span></div></div>
+ <div id="body"><div id="stale" class="panel"><span id="stalel" style="font-size:24px"></span><span class="m" id="stalet" style="font-size:21px"></span></div><div id="main"></div></div>
+ <div class="dock" id="dock"></div>
+ <div id="pass"><div class="m">Passcode</div><input id="pin" type="password" autocomplete="off"><span class="bt" id="pgo">Open</span></div>
+</div>
+<script>
+// Shell only: looks, nav, stale notice, listening dot. Screen content comes in step 3 (data via /api/hub).
+const NAV=['Home','Now','Week','Lists','More'];
+const MORE=['Replies','Money','Reading','Flashcards','Diary','Brain stack','Lights','Mute','Photos','Morning','Wind-down','Exams'];
+const $=id=>document.getElementById(id),S=$('stage');
+const st={page:'Home',dusk:null,mic:true,pass:localStorage['planner-pass']||localStorage['hub-pass']||''};
+const STALE_MIN=30;
+function look(){const h=new Date().getHours();const d=st.dusk===null?(h>=18||h<7):st.dusk;S.classList.toggle('dusk',d)}
+function scale(){S.style.transform=`scale(${Math.min(innerWidth/1280,innerHeight/800)})`}
+function tick(){const n=new Date();$('clock').textContent=n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+ if(NAV.includes(st.page)&&st.page=='Home')$('title').textContent=n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});look()}
+function draw(){const p=st.page;
+ $('title').textContent=p=='Home'?'':p;
+ $('dock').style.display=p=='Mute'?'none':'flex';
+ $('dock').innerHTML=NAV.map(n=>`<span data-go="${n}" class="${(n==p||(n=='More'&&MORE.includes(p)))?'on':''}">${n}</span>`).join('');
+ $('main').innerHTML=p=='More'?`<div class="grid">${MORE.map(x=>`<div class="panel" data-go="${x}">${x}</div>`).join('')}</div>`
+  :`<div class="panel" style="height:100%;display:flex;align-items:center;justify-content:center" class="m">${MORE.includes(p)||NAV.includes(p)?'':''}</div>`;
+ tick()}
+function mic(on){st.mic=on;$('dot').className='d'+(on?'':' o');$('listen').textContent=on?'listening':'mic off'}
+async function load(){
+ try{const r=await fetch('/api/hub?sets=planner',{headers:{'x-passcode':st.pass}});
+  if(r.status==401){$('pass').style.display='flex';return}
+  const j=await r.json();$('pass').style.display='none';
+  const old=j.stale||(j.data&&Object.values(j.data).some(x=>x.at&&Date.now()-Date.parse(x.at)>STALE_MIN*6e4));
+  const at=Object.values(j.data||{}).map(x=>x.at).filter(Boolean).sort()[0];
+  stale(old,at)}
+ catch(e){stale(true,st.lastAt)}}
+function stale(old,at){st.lastAt=at||st.lastAt;const el=$('stale');el.style.display=old?'flex':'none';S.classList.toggle('dim',!!old);
+ if(old&&st.lastAt){const m=Math.round((Date.now()-Date.parse(st.lastAt))/6e4);
+  $('stalel').textContent=`Data is ${m} minutes old`;
+  $('stalet').textContent='Last updated '+new Date(st.lastAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
+ else if(old){$('stalel').textContent='No data yet';$('stalet').textContent=''}}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){st.page=g.dataset.go;draw()}});
+$('dot').parentElement.onclick=()=>mic(!st.mic);
+$('clock').onclick=()=>{st.dusk=!S.classList.contains('dusk');look()};
+$('pgo').onclick=()=>{st.pass=$('pin').value;localStorage['hub-pass']=st.pass;load()};
+addEventListener('resize',scale);scale();draw();load();setInterval(tick,15e3);setInterval(load,6e4);
+</script></body></html>
