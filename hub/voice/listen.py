@@ -13,12 +13,31 @@ def stt(a): return " ".join(s.text for s in model.transcribe(a, language="en", v
 def brain(text):
     r = urllib.request.Request(BRAIN, json.dumps({"text": text}).encode(), {"x-passcode": PASS, "content-type": "application/json"})
     return json.load(urllib.request.urlopen(r, timeout=120))
-MAC_TTS = os.environ.get("MAC_TTS", "")  # e.g. http://jasmines-macbook-air.local:8790/say : voice P made on the Mac; empty or down = recorded clip instead
-def speak(text):
-    import base64
-    if not MAC_TTS: return None
+MAC_TTS = os.environ.get("MAC_TTS", "")  # voice P made on the Mac, e.g. http://192.168.1.248:8790/say
+AUDIO = os.environ.get("AUDIO_DIR", os.path.expanduser("~/planner/hub/audio"))
+import hashlib, subprocess
+norm = lambda t: re.sub(r"[^a-z0-9 ]", "", t.lower()).strip()
+def index():  # the 500+ recorded P lines: {"normalised text": "clip name"} written next to the clips
+    try: return json.load(open(os.path.join(AUDIO, "phrases.json")))
+    except Exception: return {}
+def mac(text):
     r = urllib.request.Request(MAC_TTS, json.dumps({"text": text}).encode(), {"content-type": "application/json"})
-    return base64.b64encode(urllib.request.urlopen(r, timeout=45).read()).decode()
+    return urllib.request.urlopen(r, timeout=45).read()
+def speak(text):
+    """Order: saved P line (instant) -> Mac makes P and we save it -> different voice (espeak-ng). Returns {clip} or {wav b64} or {}."""
+    import base64
+    k = norm(text); known = index().get(k)
+    if known and os.path.exists(os.path.join(AUDIO, known + ".wav")): return {"clip": known}
+    c = "c_" + hashlib.sha1(k.encode()).hexdigest()[:12]
+    if os.path.exists(os.path.join(AUDIO, c + ".wav")): return {"clip": c}
+    if MAC_TTS:
+        try:
+            w = mac(text); open(os.path.join(AUDIO, c + ".wav"), "wb").write(w); return {"clip": c}  # saved for when the Mac is off
+        except Exception: pass
+    try:
+        w = subprocess.run(["espeak-ng", "-v", "en-gb+f3", "-s", "160", "--stdout", text], capture_output=True, timeout=20).stdout
+        return {"wav": base64.b64encode(w).decode(), "voice": "backup"} if w else {}
+    except Exception: return {}
 async def handle(ws):
     buf, quiet, talking = [], 0, False
     async for m in ws:
@@ -43,9 +62,9 @@ async def handle(ws):
             try: out = await loop.run_in_executor(None, brain, ask)
             except Exception as e: out = {"say": "I can't think right now.", "clip": "15-huh", "error": str(e)}
             if out.get("say") and not out.get("clip"):
-                try: out["wav"] = await loop.run_in_executor(None, speak, out["say"])
+                try: out.update(await loop.run_in_executor(None, speak, out["say"]))
                 except Exception: pass
-                if not out.get("wav"): out["clip"] = "15-huh"  # Mac off: recorded P line
+                if not out.get("clip") and not out.get("wav"): out["clip"] = "15-huh"
             await ws.send(json.dumps({"heard": ask, **out}))
 async def main():
     async with websockets.serve(handle, "0.0.0.0", int(os.environ.get("VPORT", 8788)), max_size=2**20): await asyncio.Future()
