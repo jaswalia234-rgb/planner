@@ -1,11 +1,41 @@
 {
   "extraKnownMarketplaces": {
-    "anthropic-agent-skills": {"source": {"source": "github", "repo": "anthropics/skills"}},
-    "mattpocock": {"source": {"source": "github", "repo": "mattpocock/skills"}},
-    "superpowers-dev": {"source": {"source": "github", "repo": "obra/superpowers"}},
-    "hyperframes": {"source": {"source": "github", "repo": "heygen-com/hyperframes"}},
-    "agent-browser": {"source": {"source": "github", "repo": "vercel-labs/agent-browser"}},
-    "ponytail": {"source": {"source": "github", "repo": "DietrichGebert/ponytail"}}
+    "anthropic-agent-skills": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/skills"
+      }
+    },
+    "mattpocock": {
+      "source": {
+        "source": "github",
+        "repo": "mattpocock/skills"
+      }
+    },
+    "superpowers-dev": {
+      "source": {
+        "source": "github",
+        "repo": "obra/superpowers"
+      }
+    },
+    "hyperframes": {
+      "source": {
+        "source": "github",
+        "repo": "heygen-com/hyperframes"
+      }
+    },
+    "agent-browser": {
+      "source": {
+        "source": "github",
+        "repo": "vercel-labs/agent-browser"
+      }
+    },
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    }
   },
   "enabledPlugins": {
     "example-skills@anthropic-agent-skills": true,
@@ -14,5 +44,41 @@
     "hyperframes@hyperframes": true,
     "agent-browser@agent-browser": true,
     "ponytail@ponytail": true
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "graphify hook-guard search",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "graphify hook-guard read",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "graphify hook-guard compact",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }
