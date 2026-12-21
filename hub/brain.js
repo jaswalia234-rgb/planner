@@ -50,6 +50,7 @@ function reply(out, model, ctx, clip, face) {
   return { say: out.replace(/(PROPOSE|ACTION):[\s\S]*$/, "").trim(), clip, face, model, stale: ctx.stale, proposals: m ? [{ text: m[1].trim(), status: "pending", action: action(a && a[1]) }] : [] };
 }
 async function handle(text, heavy) {
+  const mu = await require("./spotify").voice(text); if (mu) return { say: mu.say, face: "talk", proposals: [], model: "rules" };
   const ctx = await context();
   const lazy = /\b(tired|stuck|can'?t start|haven'?t started|no motivation|where do i start|first thing)\b/i.test(text);
   if (lazy) { const t = await think(text + "\n(Pick ONE tiny first task from the data.)", false, ctx); return t ? reply(t.out, t.model, ctx, CLIPS.tiny, "kind") : reply(tiny(ctx), "rules", ctx, CLIPS.tiny, "kind"); }
