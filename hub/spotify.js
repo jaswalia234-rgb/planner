@@ -30,7 +30,7 @@ const find = async (q, type) => ((await api("search?" + new URLSearchParams({ q,
 const nowName = async () => { const t = (await api("me/player")).item; return t ? t.name + " by " + t.artists[0].name : null; };
 // Voice: "play X", "play X by Y", "play my playlist X", "queue X", "shuffle on/off", "repeat on/off/song", "next", "previous", "pause", "resume", "volume 40". Returns {say} or null when not music.
 async function voice(text) {
-  const t = text.toLowerCase().replace(/^\s*(hey\s+)?pebble[,.]?\s*/, "").replace(/\s+(on|from|in|with)\s+spotify\s*$/, "").replace(/^spotify[,.]?\s*/, "").replace(/[.?!]+$/, "").trim(); let m;
+  const t = text.toLowerCase().replace(/^.{0,12}?\bpebbles?\b[,.]?\s*/, "").replace(/\s+(on|from|in|with)\s+spotify\s*$/, "").replace(/^spotify[,.]?\s*/, "").replace(/[.?!]+$/, "").trim(); let m;
   try {
     if (/^(pause|stop)( the)?( music| song| playback)?$/.test(t)) return await api("me/player/pause", "PUT"), { say: "Paused." };
     if (/^(resume|continue|play)( the)?( music| song)?$/.test(t)) return await withDev("me/player/play", "PUT"), { say: "Playing." };
