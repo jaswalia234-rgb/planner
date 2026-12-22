@@ -427,6 +427,24 @@ function drawRecipes(){
   if (!RC) api("recipes", {}).then(function(r){ RC = r; }).catch(function(){ RC = { items: [], saved: [] }; }).then(function(){ if (SUB === "recipes" && CUR === "sub") drawRecipes(); });
 }
 
+/* ---------- shopping ---------- */
+var SH = null;
+function drawShop(){
+  var h = '<button class="back" data-back>' + ic("back") + 'More</button><div class="sm">' + (SH ? SH.length + " to buy" : "Loading") + '</div><div class="greet">Shopping</div>';
+  h += '<div class="pnl li" style="margin-top:14px">' + (SH ? SH.length ? SH.map(function(r){ return '<div><span class="c" data-sd="' + r.id + '"></span><div>' + esc(r.title) + '</div></div>'; }).join("") : '<div class="empty">None</div>' : '<div class="empty">Loading</div>') + '</div>';
+  h += '<div class="pnl row1" style="margin-top:14px" id="shAdd"><span>' + ic("plus") + 'Add an item</span></div>';
+  $("sub").innerHTML = h;
+  document.querySelectorAll("#sub [data-sd]").forEach(function(c){ c.onclick = function(){
+    if (c.classList.contains("f")) return; c.classList.add("f");
+    api("todoDone", { id: c.dataset.sd, title: "" }).then(function(){ SH = SH.filter(function(x){ return x.id !== c.dataset.sd; }); setTimeout(drawShop, 400); }).catch(function(){ c.classList.remove("f"); });
+  }; });
+  $("shAdd").onclick = function(){
+    var t = prompt("New item"); if (!t) return;
+    api("shopAdd", { title: t }).then(function(r){ (SH = SH || []).push({ id: r.id, title: t }); drawShop(); });
+  };
+  if (!SH) api("shopList", {}).then(function(r){ SH = r.items || []; }).catch(function(){ SH = []; }).then(function(){ if (SUB === "shop" && CUR === "sub") drawShop(); });
+}
+
 /* ---------- saved (sorted pictures per list) ---------- */
 var SV = {}, SVL = "Outfits";
 function drawSaved(){
@@ -549,12 +567,12 @@ function startMake(){
   api("lectures", { n: 8 }).then(function(r){ MK.notes = r.notes || []; if (MK.notes[0]) pickNote(MK.notes[0].id); else drawMake(); }).catch(function(){ MK.notes = []; drawMake(); });
 }
 var SUB = null;
-var SUBS = { sorter: drawSorter, habits: function(){ drawHabits(); Promise.all([HAB ? null : loadHabits(), loadHabitWeek()]).then(function(){ if (SUB === "habits") drawHabits(); }); }, uni: drawUni, diary: drawDiary, saved: drawSaved, money: drawMoney, reading: drawReading, people: drawPeople, make: startMake, cards: function(){ CDM = "list"; drawCards(); }, recipes: drawRecipes, punjabi: function(){ drawPunjabi(); } };
+var SUBS = { sorter: drawSorter, habits: function(){ drawHabits(); Promise.all([HAB ? null : loadHabits(), loadHabitWeek()]).then(function(){ if (SUB === "habits") drawHabits(); }); }, uni: drawUni, diary: drawDiary, saved: drawSaved, money: drawMoney, reading: drawReading, people: drawPeople, make: startMake, cards: function(){ CDM = "list"; drawCards(); }, recipes: drawRecipes, shop: drawShop, punjabi: function(){ drawPunjabi(); } };
 function openSub(name){ SUB = name; go("sub"); }
 
 /* ---------- replies + more ---------- */
 function drawStatic(){
-  var groups = [["Uni", [["cap","Lecture notes","uni"],["list","Flashcards","cards"],["pen","Make cards","make"],["cal","Exams","uni"]]], ["Plan", [["sun","Habits","habits"]]], ["Learn", [["chat","Punjabi","punjabi"]]], ["Self", [["pen","Diary","diary"],["fork","Recipes","recipes"],["home","Wardrobe","saved"]]], ["Life", [["list","Money","money"],["pen","Reading","reading"],["chat","People","people"]]]];
+  var groups = [["Uni", [["cap","Lecture notes","uni"],["list","Flashcards","cards"],["pen","Make cards","make"],["cal","Exams","uni"]]], ["Plan", [["sun","Habits","habits"]]], ["Learn", [["chat","Punjabi","punjabi"]]], ["Self", [["pen","Diary","diary"],["fork","Recipes","recipes"],["list","Shopping","shop"],["home","Wardrobe","saved"]]], ["Life", [["list","Money","money"],["pen","Reading","reading"],["chat","People","people"]]]];
   var h = '<div class="greet" style="margin-bottom:10px">More</div><div class="pnl row1" data-sub="sorter" style="cursor:pointer"><span>' + ic("sort") + 'Sorter</span></div>';
   groups.forEach(function(g){ h += '<div class="sec"><b>' + g[0] + '</b></div><div class="mg">' + g[1].map(function(x){ return '<a' + (x[2] ? ' data-sub="' + x[2] + '"' : ' class="soon"') + '><span class="ico">' + ic(x[0]) + '</span>' + x[1] + '</a>'; }).join("") + '</div>'; });
   h += '<div class="sec"><b>Settings</b></div><div class="pnl"><div class="sm">Appearance</div><div class="chips" style="margin-top:8px">' + ["auto","light","dark"].map(function(x){ return '<button class="chip' + (window.THEME_PREF === x ? " on" : "") + '" data-th="' + x + '">' + x[0].toUpperCase() + x.slice(1) + '</button>'; }).join("") + '</div></div>';

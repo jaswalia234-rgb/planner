@@ -134,7 +134,7 @@ async function shared(from, to) {
   }).filter(Boolean);
 }
 async function timedTodos(from, to) {
-  const pages = await queryAll(DB.todo, { filter: { and: [{ property: T.date, date: { on_or_after: from } }, { property: T.date, date: { on_or_before: to } }] } }, 3);
+  const pages = await queryAll(DB.todo, { filter: { and: [{ property: T.date, date: { on_or_after: from } }, { property: T.date, date: { on_or_before: to } }, { property: T.category, select: { does_not_equal: "to buy" } }] } }, 3);
   return pages.map(p => {
     const pr = p.properties || {}, d = dateOf(pr[T.date]);
     if (!d || d.start.length <= 10) return null;
@@ -142,7 +142,7 @@ async function timedTodos(from, to) {
   }).filter(Boolean);
 }
 async function openTodos(todayKey) {
-  const pages = await queryAll(DB.todo, { filter: { and: [{ property: T.date, date: { on_or_before: todayKey } }, { property: T.done, checkbox: { equals: false } }] } }, 3);
+  const pages = await queryAll(DB.todo, { filter: { and: [{ property: T.date, date: { on_or_before: todayKey } }, { property: T.done, checkbox: { equals: false } }, { property: T.category, select: { does_not_equal: "to buy" } }] } }, 3);
   return pages.map(p => {
     const pr = p.properties || {}, d = dateOf(pr[T.date]);
     return { id: p.id, title: (txt(pr[T.title]) || firstTitle(pr) || "task").trim(), urgency: txt(pr[T.urgency]), dateKey: d ? dayPart(d.start) : "", timed: !!(d && d.start.length > 10) };
@@ -336,6 +336,11 @@ const OPS = {
     const habit = a.dateKey ? await habitLink(a.title, a.dateKey, a.which).catch(() => null) : null;
     return { habit };
   },
+  async shopList() {
+    const pages = await queryAll(DB.todo, { filter: { and: [{ property: T.category, select: { equals: "to buy" } }, { property: T.done, checkbox: { equals: false } }] } }, 3);
+    return { items: pages.map(p => ({ id: p.id, title: (firstTitle(p.properties || {}) || "item").trim() })) };
+  },
+  async shopAdd(a) { const r = await notion("pages", "POST", { parent: { database_id: DB.todo }, properties: { [T.title]: { title: rt(a.title) }, [T.category]: { select: { name: "to buy" } }, [T.done]: { checkbox: false } } }); return { id: r.id }; },
   async todoNew(a) { await notion("pages", "POST", { parent: { database_id: DB.todo }, properties: { [T.title]: { title: rt(a.title) }, [T.date]: { date: { start: a.date } }, [T.done]: { checkbox: false } } }); return {}; },
   async check(a) {
     await notion(`blocks/${a.id}`, "PATCH", { to_do: { checked: !!a.checked } });
