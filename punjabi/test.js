@@ -33,9 +33,10 @@ async function run(lane, browser) {
   assert.deepEqual(dup, []);
 
   const seenShot = {};
-  async function play(wrongEvery) {
+  async function play(wrongEvery, stopAt) {
     let n = 0;
     while (await page.isVisible("#session")) {
+      if (stopAt && await page.evaluate(() => PA.run.i) >= stopAt) return n;
       if (await page.isVisible("#home")) { await wide("finish"); await shot("finish"); await page.click("#home"); return n; }
       if (await page.isVisible("#feedback")) { if (!seenShot["fb" + await page.getAttribute("#feedback", "class")]) { seenShot["fb" + await page.getAttribute("#feedback", "class")] = 1; await shot("feedback-" + await page.getAttribute("#feedback", "class")); } await page.click("#next"); continue; }
       const info = await page.evaluate(() => { const st = PA.run.steps[PA.run.i]; return { i: PA.run.i, type: st.type, g: st.it && st.it.g, r: st.it && st.it.r, items: st.items && st.items.map(x => x.g) }; });
@@ -105,6 +106,10 @@ async function run(lane, browser) {
   await page.click('[data-tab="you"]'); await page.click("#imp"); await page.fill("#box", backup); await page.click("#imp");
   assert(await page.evaluate(() => Object.keys(PA.state.cards).length) > 100);
   await page.click('[data-v="light"]'); await shot("light-you"); await page.click('[data-tab="learn"]'); await shot("light-home");
+  // the page reloading in the middle of a lesson carries on from the same screen
+  await page.click(".drop >> nth=0"); await play(0, 3);
+  const at = await page.evaluate(() => [PA.run.i, PA.run.steps.length]); await page.reload();
+  assert.deepEqual(await page.evaluate(() => [PA.run.i, PA.run.steps.length]), at); await play(0);
   // leaving half way, and a broken save, must not break the app
   await page.click(".drop >> nth=0"); await page.click("#quit"); assert(await page.isVisible("#main"));
   await page.evaluate(() => localStorage.setItem("punjabi-v1", "{bad")); await page.reload(); assert(await page.isVisible("#les"));

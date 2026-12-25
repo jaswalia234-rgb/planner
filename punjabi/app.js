@@ -126,10 +126,29 @@ function start(kind, u, k){
   else steps = shuffle(learnedPool()).slice(0, 12).map(function(i){ return { type: Math.random() < .5 ? "hearPick" : "dictate", it: i }; });
   if (!steps.length) return;
   R = { kind: kind, u: u, k: k, steps: steps, i: 0, right: 0, asked: 0, missed: {}, graded: {}, t0: Date.now() };
-  $("session").hidden = false; $("main").hidden = true; $("nav").hidden = true; show();
+  $("session").hidden = false; $("main").hidden = true; $("nav").hidden = true; keep(); show();
+}
+/* A lesson survives the page reloading (allowing the microphone does that) or the phone closing the app. */
+function keep(){
+  try {
+    if (!R) return localStorage.removeItem(STORE + "-run");
+    localStorage.setItem(STORE + "-run", JSON.stringify({ day: today(), kind: R.kind, u: R.u, k: R.k, i: R.i, right: R.right, asked: R.asked, missed: R.missed, graded: R.graded, t0: R.t0,
+      steps: R.steps.map(function(s){ return { type: s.type, it: s.it && s.it.id, again: s.again, items: s.items && s.items.map(function(x){ return x.id; }), v: s.v && s.v[0], talk: s.talk ? TALKS.indexOf(s.talk) : undefined }; }) }));
+  } catch (e){}
+}
+function resume(){
+  try {
+    var r = JSON.parse(localStorage.getItem(STORE + "-run")); if (!r || r.day !== today() || r.i >= r.steps.length) return keep();
+    r.steps = r.steps.map(function(s){
+      s.it = s.it && BY[s.it]; s.items = s.items && s.items.map(function(x){ return BY[x]; });
+      s.v = s.v && Object.keys(VOWELS).map(function(k){ return VOWELS[k]; }).filter(function(v){ return v[0] === s.v; })[0];
+      if (s.talk !== undefined) s.talk = TALKS[s.talk]; return s;
+    });
+    R = r; $("session").hidden = false; $("main").hidden = true; $("nav").hidden = true; show();
+  } catch (e){ R = null; keep(); $("session").hidden = true; $("main").hidden = false; $("nav").hidden = false; }
 }
 function weak(){ return learnedPool().filter(function(i){ var c = S.cards[i.id]; return c.l > 0 || c.e < 2.2; }).sort(function(a, b){ return S.cards[a.id].e - S.cards[b.id].e; }); }
-function quit(){ stopRec(); player.pause(); R = null; $("session").hidden = true; $("main").hidden = false; $("nav").hidden = false; render(); }
+function quit(){ stopRec(); player.pause(); R = null; keep(); $("session").hidden = true; $("main").hidden = false; $("nav").hidden = false; render(); }
 
 function mark(it, g){
   if (!it) return;
@@ -152,7 +171,7 @@ function result(ok, st, soft){
   f.hidden = false; $("next").onclick = next;
   if (it && !ok) say(it.g);
 }
-function next(){ stopRec(); R.i++; if (R.i >= R.steps.length) finish(); else show(); }
+function next(){ stopRec(); R.i++; keep(); if (R.i >= R.steps.length) finish(); else show(); }
 function finish(){
   var t = today(), first = R.kind === "lesson" && !S.done[R.u + "." + R.k];
   if (R.kind === "lesson"){ S.done[R.u + "." + R.k] = t; S.at = [R.u, R.k]; }
@@ -383,6 +402,6 @@ var PAGES = {
 document.querySelectorAll("#nav button").forEach(function(b){ b.onclick = function(){ TAB = b.dataset.tab; window.scrollTo(0, 0); render(); }; });
 $("quit").innerHTML = ICON.close; $("quit").onclick = quit;
 document.addEventListener("keydown", function(e){ if (!R) return; if (e.key === "Escape") quit(); else if (e.key === "Enter" && !$("feedback").hidden){ e.preventDefault(); next(); } });
-render(); connect();
+render(); resume(); connect();
 window.PA = { items: ITEMS, units: UNIT, names: NAMES, get state(){ return S; }, get run(){ return R; } };
 })();
