@@ -1,0 +1,92 @@
+/* Course content. Doaba speech, feminine forms for "I". Letter: [char, name, sound]. Word/phrase: [gurmukhi, roman, english, note?]. */
+var LETTERS = [
+["ੳ","oora","carries the u and o vowels"],["ਅ","aira","a as in about"],["ੲ","eeri","carries the i and e vowels"],["ਸ","sassa","s"],["ਹ","haha","h"],
+["ਕ","kakka","k"],["ਖ","khakha","kh"],["ਗ","gagga","g"],["ਘ","ghagha","k with a low tone at the start of a word"],["ਙ","ngangga","ng, rarely written alone"],
+["ਚ","chacha","ch"],["ਛ","chhachha","chh"],["ਜ","jajja","j"],["ਝ","jhajja","ch with a low tone at the start of a word"],["ਞ","nyannya","ny, rarely written alone"],
+["ਟ","tainka","t, tongue curled back"],["ਠ","thattha","th, tongue curled back"],["ਡ","dadda","d, tongue curled back"],["ਢ","dhadda","t with a low tone, tongue curled back"],["ਣ","nana","n, tongue curled back"],
+["ਤ","tatta","t, tongue on the teeth"],["ਥ","thattha","th, tongue on the teeth"],["ਦ","dadda","d, tongue on the teeth"],["ਧ","dhadda","t with a low tone, on the teeth"],["ਨ","nanna","n"],
+["ਪ","pappa","p"],["ਫ","phappha","ph"],["ਬ","babba","b"],["ਭ","bhabba","p with a low tone"],["ਮ","mamma","m"],
+["ਯ","yayya","y"],["ਰ","rara","r, lightly rolled"],["ਲ","lalla","l"],["ਵ","vava","v or w"],["ੜ","rarra","r, tongue flicked forward from curled back"]];
+
+/* Vowel signs, taught one or two at a time. [sign, name, sound, example, exampleRoman] */
+var VOWELS = {
+ kanna:["ਾ","kanna","aa, written after the letter","ਮਾ","maa"],
+ bihari:["ੀ","bihari","ee, written after the letter","ਮੀ","mee"],
+ sihari:["ਿ","sihari","short i, written before the letter but said after it","ਮਿ","mi"],
+ aunkar:["ੁ","aunkar","short u, written under the letter","ਮੁ","mu"],
+ dulainkar:["ੂ","dulainkar","oo, written under the letter","ਮੂ","moo"],
+ lavan:["ੇ","lavan","ay, written on top","ਮੇ","may"],
+ dulavan:["ੈ","dulavan","e as in bed, written on top","ਮੈ","mai"],
+ hora:["ੋ","hora","o, written on top","ਮੋ","mo"],
+ kanaura:["ੌ","kanaura","au, written on top","ਮੌ","mau"],
+ nasal:["ਂ","bindi","hum the vowel through your nose","ਮਾਂ","maa(n)"],
+ tippi:["ੰ","tippi","an n or m sound before the next letter","ਅੰਬ","amb"],
+ addak:["ੱ","addak","double the next letter","ਪੱਤ","patt"]
+};
+
+var UNITS = [
+{ t:"Hello", letters:["ਸ","ਤ","ਅ","ਮ","ਨ"], vowels:["kanna"],
+ words:[["ਹਾਂ","haan","yes"],["ਨਾ","naa","no"],["ਮਾਂ","maa","mum"],["ਸਤ","sat","truth"]],
+ phrases:[["ਸਤ ਸ੍ਰੀ ਅਕਾਲ","sat sri akaal","hello","Said with hands together to elders."],["ਕਿੱਦਾਂ?","kiddaan?","how's it going?","The Doabi everyday greeting. Standard Punjabi says kiven."],["ਠੀਕ ਆ","theek aa","it's fine"],["ਹਾਂ ਜੀ","haan ji","yes (polite)","Add ji for anyone older than you."],["ਨਹੀਂ ਜੀ","nahee ji","no (polite)"]],
+ tip:"Add ji after a word or name to make it respectful." },
+{ t:"How are you", letters:["ਕ","ਹ","ਰ","ਲ","ਪ"], vowels:["bihari"],
+ words:[["ਮੈਂ","main","I"],["ਤੂੰ","toon","you (friend, younger)"],["ਤੁਸੀਂ","tuseen","you (elder, polite)"],["ਠੀਕ","theek","fine"],["ਪਾਣੀ","paani","water"],["ਕੀ","kee","what"]],
+ phrases:[["ਤੁਸੀਂ ਠੀਕ ਓ?","tuseen theek o?","are you well? (to an elder)"],["ਤੂੰ ਠੀਕ ਏਂ?","toon theek ain?","are you well? (to a friend)"],["ਮੈਂ ਠੀਕ ਆਂ","main theek aan","I'm fine"],["ਮੈਂ ਵੀ ਠੀਕ ਆਂ","main vee theek aan","I'm fine too"],["ਸਭ ਵਧੀਆ","sabh vadheeya","everything's great"],["ਮਿਹਰਬਾਨੀ","meharbaani","thank you"],["ਮਾਫ਼ ਕਰਨਾ","maaf karna","sorry, excuse me"]],
+ tip:"Doabi ends sentences with aa where books write hai. Main theek aan, oh theek aa." },
+{ t:"Family", letters:["ਦ","ਜ","ਬ","ਚ","ਭ"], vowels:["sihari"],
+ words:[["ਨਾਨੀ","naani","mum's mum"],["ਨਾਨਾ","naana","mum's dad"],["ਦਾਦੀ","daadi","dad's mum"],["ਦਾਦਾ","daada","dad's dad"],["ਭੈਣ","bhain","sister"],["ਭਰਾ","bharaa","brother"],["ਮਾਸੀ","maasi","mum's sister"],["ਮਾਮਾ","maama","mum's brother"],["ਭੂਆ","bhooaa","dad's sister"],["ਚਾਚਾ","chaacha","dad's younger brother"]],
+ phrases:[["ਇਹ ਮੇਰੀ ਭੈਣ ਆ","eh meri bhain aa","this is my sister"],["ਇਹ ਮੇਰਾ ਭਰਾ ਆ","eh mera bharaa aa","this is my brother"],["ਨਾਨੀ ਜੀ ਕਿੱਥੇ ਆ?","naani ji kitthe aa?","where is nani?"],["ਮੇਰੇ ਮੰਮੀ ਘਰ ਆ","mere mammi ghar aa","my mum is at home"]],
+ tip:"My changes with the thing owned: meri bhain (she), mera bharaa (he)." },
+{ t:"Food", letters:["ਖ","ਗ","ਟ","ਡ","ਵ"], vowels:["aunkar","dulainkar"],
+ words:[["ਰੋਟੀ","roti","roti, a meal"],["ਦਾਲ","daal","daal"],["ਚਾਹ","chaah","tea"],["ਦੁੱਧ","duddh","milk"],["ਸਬਜ਼ੀ","sabzi","vegetable dish"],["ਚੌਲ","chaul","rice"],["ਗੱਠੇ","gatthe","onions","A Doabi word; books say gande."],["ਖੰਡ","khand","sugar"]],
+ phrases:[["ਰੋਟੀ ਖਾ ਲਈ?","roti khaa layi?","have you eaten?"],["ਹਾਂ, ਖਾ ਲਈ","haan, khaa layi","yes, I've eaten"],["ਮੈਨੂੰ ਭੁੱਖ ਲੱਗੀ ਆ","mainoo bhukkh laggi aa","I'm hungry"],["ਮੈਨੂੰ ਤੇਹ ਲੱਗੀ ਆ","mainoo teh laggi aa","I'm thirsty","Teh is homely; pyaas is also understood."],["ਚਾਹ ਪੀਣੀ ਆ?","chaah peeni aa?","would you like tea?"],["ਬਸ ਜੀ, ਰੱਜ ਗਈ","bas ji, rajj gayi","no more, I'm full"]],
+ tip:"Feelings happen to you: mainoo (to me) bhukkh (hunger) laggi aa (has struck)." },
+{ t:"Numbers", letters:["ਛ","ਠ","ਫ","ਥ","ਯ"], vowels:["lavan","dulavan"],
+ words:[["ਇੱਕ","ikk","one"],["ਦੋ","do","two"],["ਤਿੰਨ","tinn","three"],["ਚਾਰ","chaar","four"],["ਪੰਜ","panj","five"],["ਛੇ","chhe","six"],["ਸੱਤ","satt","seven"],["ਅੱਠ","atth","eight"],["ਨੌਂ","naun","nine"],["ਦਸ","das","ten"],["ਵੀਹ","veeh","twenty"],["ਸੌ","sau","hundred"]],
+ phrases:[["ਕਿੰਨੇ ਵੱਜੇ ਆ?","kinne vajje aa?","what time is it?"],["ਪੰਜ ਵੱਜ ਗਏ","panj vajj gaye","it's gone five"],["ਦੋ ਰੋਟੀਆਂ","do roteeaan","two rotis"],["ਇਹ ਕਿੰਨੇ ਦਾ ਆ?","eh kinne da aa?","how much is this?"]],
+ tip:"Satt (seven) has a doubled t. Sat (truth) does not. The addak makes the difference." },
+{ t:"At home", letters:["ਘ","ਝ","ਧ","ਢ","ੜ"], vowels:["hora","kanaura"],
+ words:[["ਘਰ","ghar","house","Said with a low tone, close to k'ar."],["ਬੂਹਾ","booha","door"],["ਮੰਜਾ","manja","bed"],["ਰਸੋਈ","rasoi","kitchen"],["ਕੁੰਜੀ","kunji","key","Doabi; books say chaabi."],["ਲੀੜੇ","leerhe","clothes","Doabi; books say kapre."],["ਨਿਆਣੇ","niaane","children","Doabi; books say bachche."],["ਪਾਲਾ","paala","the cold","Doabi; books say thand."]],
+ phrases:[["ਬੂਹਾ ਢੋ ਦੇ","booha dho de","shut the door"],["ਅੰਦਰ ਆ ਜਾ","andar aa jaa","come in"],["ਬਹਿ ਜਾ","beh jaa","sit down"],["ਮੇਰੀ ਕੁੰਜੀ ਕਿੱਥੇ ਆ?","meri kunji kitthe aa?","where's my key?"],["ਬੜਾ ਪਾਲਾ ਆ","barha paala aa","it's very cold"]],
+ tip:"To an elder add o or vo: aa jao, beh jao." },
+{ t:"What you're doing", letters:["ੳ","ੲ","ਣ","ਙ","ਞ"], vowels:["nasal","tippi","addak"],
+ words:[["ਕਰਨਾ","karna","to do"],["ਜਾਣਾ","jaana","to go"],["ਆਉਣਾ","auna","to come"],["ਖਾਣਾ","khaana","to eat"],["ਪੀਣਾ","peena","to drink"],["ਸੌਣਾ","sauna","to sleep"],["ਪੜ੍ਹਨਾ","parhna","to study, read"],["ਦੇਖਣਾ","dekhna","to see, watch"]],
+ phrases:[["ਕੀ ਕਰਦੀ ਪਈ ਏਂ?","kee kardi payi ain?","what are you doing? (to a girl)"],["ਮੈਂ ਪੜ੍ਹਦੀ ਪਈ ਆਂ","main parhdi payi aan","I'm studying"],["ਮੈਂ ਆਉਂਦੀ ਪਈ ਆਂ","main aundi payi aan","I'm coming"],["ਤੂੰ ਕਿੱਥੇ ਜਾਂਦੀ ਪਈ ਏਂ?","toon kitthe jaandi payi ain?","where are you going? (to a girl)"],["ਮੈਂ ਸੌਣ ਲੱਗੀ ਆਂ","main saun laggi aan","I'm about to sleep"]],
+ tip:"Doaba says -di payi for happening right now. A man says -da piaa." },
+{ t:"Feelings", letters:[], vowels:[],
+ words:[["ਖ਼ੁਸ਼","khush","happy"],["ਉਦਾਸ","udaas","sad"],["ਥੱਕੀ","thakki","tired (she)"],["ਬਿਮਾਰ","bimaar","ill"],["ਗੁੱਸਾ","gussa","anger"],["ਡਰ","dar","fear"]],
+ phrases:[["ਮੈਂ ਥੱਕ ਗਈ ਆਂ","main thakk gayi aan","I'm tired"],["ਮੈਂ ਬੜੀ ਖ਼ੁਸ਼ ਆਂ","main barhi khush aan","I'm really happy"],["ਮੇਰਾ ਸਿਰ ਦੁਖਦਾ","mera sir dukhda","my head hurts"],["ਫ਼ਿਕਰ ਨਾ ਕਰੋ","fikar naa karo","don't worry (to an elder)"],["ਮੈਨੂੰ ਨੀਂਦ ਆਉਂਦੀ ਪਈ ਆ","mainoo neend aundi payi aa","I'm sleepy"]],
+ tip:"Words for yourself end in -i: gayi, thakki. A brother says gaya, thakkiaa." },
+{ t:"Time and plans", letters:[], vowels:[],
+ words:[["ਅੱਜ","ajj","today"],["ਕੱਲ੍ਹ","kallh","tomorrow, yesterday"],["ਹੁਣ","hun","now"],["ਸਵੇਰੇ","savere","in the morning"],["ਸ਼ਾਮ","shaam","evening"],["ਰਾਤ","raat","night"],["ਫੇਰ","pher","then, again"],["ਛੇਤੀ","chheti","soon, quickly"]],
+ phrases:[["ਅੱਜ ਕੀ ਕਰਨਾ?","ajj kee karna?","what's the plan today?"],["ਕੱਲ੍ਹ ਮਿਲਾਂਗੇ","kallh milaange","we'll meet tomorrow"],["ਮੈਂ ਛੇਤੀ ਆਊਂਗੀ","main chheti aaoongi","I'll come soon"],["ਮੈਂ ਯੂਨੀ ਜਾਣਾ","main yooni jaana","I have to go to uni"],["ਫੇਰ ਗੱਲ ਕਰਦੇ ਆਂ","pher gall karde aan","we'll talk later"]],
+ tip:"Kallh is both yesterday and tomorrow. The verb tells you which." },
+{ t:"Asking", letters:[], vowels:[],
+ words:[["ਕੌਣ","kaun","who"],["ਕਿੱਥੇ","kitthe","where"],["ਕਦੋਂ","kadon","when"],["ਕਿਉਂ","kiun","why"],["ਕਿੰਨਾ","kinna","how much"],["ਕਿਹੜਾ","kehrha","which"]],
+ phrases:[["ਇਹ ਕੌਣ ਆ?","eh kaun aa?","who is this?"],["ਤੁਸੀਂ ਕਦੋਂ ਆਉਣਾ?","tuseen kadon auna?","when will you come?"],["ਮੈਨੂੰ ਨਹੀਂ ਪਤਾ","mainoo nahee pataa","I don't know"],["ਮੈਨੂੰ ਸਮਝ ਨਹੀਂ ਲੱਗੀ","mainoo samajh nahee laggi","I didn't understand"],["ਫੇਰ ਦੱਸੋ","pher dasso","say it again, please"],["ਹੌਲੀ ਬੋਲੋ ਜੀ","hauli bolo ji","please speak slowly"],["ਇਹਨੂੰ ਪੰਜਾਬੀ ਵਿੱਚ ਕੀ ਕਹਿੰਦੇ ਆ?","ehnoo panjaabi vich kee kehnde aa?","what's this called in Punjabi?"]],
+ tip:"Question words start with k. Take the k off kitthe (where) and you have itthe (here)." },
+{ t:"Out and about", letters:[], vowels:[],
+ words:[["ਬਜ਼ਾਰ","bazaar","market"],["ਗੱਡੀ","gaddi","car, train"],["ਸਕੂਲ","sakool","school"],["ਗੁਰਦੁਆਰਾ","gurduaara","gurdwara"],["ਪਿੰਡ","pind","village"],["ਸ਼ਹਿਰ","shehar","town"],["ਇੱਥੇ","itthe","here"],["ਉੱਥੇ","utthe","there"]],
+ phrases:[["ਸਾਡਾ ਪਿੰਡ ਕਪੂਰਥਲੇ ਆ","saada pind kapoorthale aa","our village is in Kapurthala"],["ਮੈਂ ਲੰਡਨ ਰਹਿੰਦੀ ਆਂ","main landan rehndi aan","I live in London"],["ਚਲੋ ਚੱਲੀਏ","chalo challiye","let's go"],["ਘਰ ਕਦੋਂ ਜਾਣਾ?","ghar kadon jaana?","when are we going home?"],["ਇੱਥੇ ਰੁਕੋ","itthe ruko","stop here"]],
+ tip:"Saada means our, tuhaada means your (polite)." },
+{ t:"Talking to elders", letters:[], vowels:[],
+ words:[["ਅਸੀਸ","asees","blessing"],["ਬਜ਼ੁਰਗ","bazurg","elder"],["ਸਿਹਤ","sehat","health"],["ਆਪਾਂ","aapaan","we (you and I)","Very Doabi and friendly."]],
+ phrases:[["ਸਤ ਸ੍ਰੀ ਅਕਾਲ ਨਾਨੀ ਜੀ","sat sri akaal naani ji","hello nani"],["ਤੁਹਾਡੀ ਸਿਹਤ ਕਿੱਦਾਂ?","tuhaadi sehat kiddaan?","how is your health?"],["ਮੈਂ ਚਾਹ ਬਣਾਵਾਂ?","main chaah banaavaan?","shall I make tea?"],["ਤੁਸੀਂ ਰੋਟੀ ਖਾਧੀ?","tuseen roti khaadhi?","have you eaten? (to an elder)"],["ਮੈਨੂੰ ਤੁਹਾਡੀ ਬੜੀ ਯਾਦ ਆਉਂਦੀ ਆ","mainoo tuhaadi barhi yaad aundi aa","I miss you a lot"],["ਆਪਣਾ ਖ਼ਿਆਲ ਰੱਖਿਓ","aapna khiaal rakkhio","take care of yourself"],["ਚੰਗਾ ਜੀ, ਫੇਰ ਮਿਲਦੇ ਆਂ","changa ji, pher milde aan","alright, see you"]],
+ tip:"With elders use tuseen, and verbs ending -o." }
+];
+
+/* One short talk per unit: [speaker, gurmukhi, roman, english]; then a question [q, right, wrong, wrong]. */
+var TALKS = [
+[[["Nani","ਕਿੱਦਾਂ?","kiddaan?","How's it going?"],["You","ਸਤ ਸ੍ਰੀ ਅਕਾਲ ਜੀ। ਠੀਕ ਆ।","sat sri akaal ji. theek aa.","Hello. It's fine."]],["How are things with you?","Fine","Bad","You don't know"]],
+[[["Aunty","ਤੂੰ ਠੀਕ ਏਂ?","toon theek ain?","Are you well?"],["You","ਮੈਂ ਠੀਕ ਆਂ। ਤੁਸੀਂ ਠੀਕ ਓ?","main theek aan. tuseen theek o?","I'm fine. Are you well?"]],["Why do you answer with tuseen?","She is older, so it is polite","It means yesterday","She is younger"]],
+[[["Friend","ਇਹ ਕੌਣ ਆ?","eh kaun aa?","Who is this?"],["You","ਇਹ ਮੇਰੀ ਭੈਣ ਆ।","eh meri bhain aa.","This is my sister."]],["Who is it?","Your sister","Your brother","Your nani"]],
+[[["Mum","ਰੋਟੀ ਖਾ ਲਈ?","roti khaa layi?","Have you eaten?"],["You","ਨਹੀਂ, ਮੈਨੂੰ ਭੁੱਖ ਲੱਗੀ ਆ।","nahee, mainoo bhukkh laggi aa.","No, I'm hungry."]],["Have you eaten?","No","Yes","Only tea"]],
+[[["Dad","ਕਿੰਨੇ ਵੱਜੇ ਆ?","kinne vajje aa?","What time is it?"],["You","ਸੱਤ ਵੱਜ ਗਏ।","satt vajj gaye.","It's gone seven."]],["What time is it?","Just after seven","Five","Two"]],
+[[["Nani","ਅੰਦਰ ਆ ਜਾ, ਬੂਹਾ ਢੋ ਦੇ।","andar aa jaa, booha dho de.","Come in and shut the door."],["You","ਚੰਗਾ ਜੀ। ਬੜਾ ਪਾਲਾ ਆ।","changa ji. barha paala aa.","Alright. It's very cold."]],["What does nani want shut?","The door","The window","The kitchen"]],
+[[["Cousin","ਕੀ ਕਰਦੀ ਪਈ ਏਂ?","kee kardi payi ain?","What are you doing?"],["You","ਮੈਂ ਪੜ੍ਹਦੀ ਪਈ ਆਂ।","main parhdi payi aan.","I'm studying."]],["What are you doing?","Studying","Sleeping","Eating"]],
+[[["Mum","ਕੀ ਹੋਇਆ?","kee hoiaa?","What's wrong?"],["You","ਮੈਂ ਥੱਕ ਗਈ ਆਂ, ਮੇਰਾ ਸਿਰ ਦੁਖਦਾ।","main thakk gayi aan, mera sir dukhda.","I'm tired, my head hurts."]],["What hurts?","Your head","Your leg","Nothing"]],
+[[["Massi","ਅੱਜ ਆਉਣਾ?","ajj auna?","Coming today?"],["You","ਨਹੀਂ ਜੀ, ਮੈਂ ਕੱਲ੍ਹ ਆਊਂਗੀ।","nahee ji, main kallh aaoongi.","No, I'll come tomorrow."]],["When will you come?","Tomorrow","Today","Never"]],
+[[["Uncle","ਤੈਨੂੰ ਪਤਾ ਉਹ ਕਿੱਥੇ ਆ?","tainoo pataa oh kitthe aa?","Do you know where they are?"],["You","ਮੈਨੂੰ ਨਹੀਂ ਪਤਾ।","mainoo nahee pataa.","I don't know."]],["What do you tell him?","You don't know","They are at home","They are at the market"]],
+[[["Aunty","ਤੂੰ ਕਿੱਥੇ ਰਹਿੰਦੀ ਏਂ?","toon kitthe rehndi ain?","Where do you live?"],["You","ਮੈਂ ਲੰਡਨ ਰਹਿੰਦੀ ਆਂ।","main landan rehndi aan.","I live in London."]],["Where do you live?","London","Kapurthala","At the gurdwara"]],
+[[["Nani","ਤੂੰ ਕਦੋਂ ਆਉਣਾ ਪੁੱਤ?","toon kadon auna putt?","When are you coming, dear?"],["You","ਛੇਤੀ ਆਊਂਗੀ ਨਾਨੀ ਜੀ। ਆਪਣਾ ਖ਼ਿਆਲ ਰੱਖਿਓ।","chheti aaoongi naani ji. aapna khiaal rakkhio.","I'll come soon, nani. Take care."]],["What do you promise?","To come soon","To make tea","To phone tomorrow"]]
+];
