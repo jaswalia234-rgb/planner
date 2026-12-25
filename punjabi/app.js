@@ -26,9 +26,34 @@ function fresh(){ return { cards: {}, days: [], done: {}, log: {}, set: { roman:
 function valid(s){ return s && typeof s.cards === "object" && s.cards && Array.isArray(s.days) && typeof s.done === "object"; }
 function read(){ try { var s = JSON.parse(localStorage.getItem(STORE)); if (valid(s)){ s.log = s.log || {}; s.set = Object.assign(fresh().set, s.set); return s; } } catch (e){} return fresh(); }
 var S = read();
-function save(){ try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e){ toast("Progress could not be saved on this device"); } }
+function save(){ S.mod = Date.now(); push(); try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e){ toast("Progress could not be saved on this device"); } }
 function toast(t){ var el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function(){ el.hidden = true; }, 3500); }
 function theme(){ var t = S.set.theme; if (t === "auto") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; document.documentElement.dataset.theme = t; }
+
+/* ---------- same progress on phone and Mac (only when hosted as a Claude page; otherwise this device only) ---------- */
+var CLOUD = null, busy = false, dirty = false;
+function put(){ try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e){} }
+async function syncNow(){
+  if (!CLOUD || busy){ dirty = true; return; }
+  busy = true; dirty = false;
+  try {
+    var snap = await CLOUD.get();
+    if (!(snap.metadata && snap.metadata.fromCache)){
+      var far = null; try { far = snap.exists ? JSON.parse(snap.data().state) : null; } catch (e){}
+      var before = JSON.stringify(S.cards) + S.days + JSON.stringify(S.set);
+      if (valid(far)) S = SRS.merge(S, far);
+      put(); await CLOUD.set({ state: JSON.stringify(S) });
+      if (!R && before !== JSON.stringify(S.cards) + S.days + JSON.stringify(S.set) && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") render();
+    }
+  } catch (e){}
+  busy = false; if (dirty) push();
+}
+function push(){ if (!CLOUD) return; clearTimeout(push.t); push.t = setTimeout(syncNow, 1500); }
+async function connect(){
+  if (!window.claude || !window.claude.use) return;
+  try { var got = await Promise.all([window.claude.use("db"), window.claude.use("user")]), id = got[1] && await got[1].id(); if (got[0] && id){ CLOUD = got[0].doc("data/users/" + id + "/progress"); syncNow(); } } catch (e){}
+}
+document.addEventListener("visibilitychange", function(){ clearTimeout(push.t); syncNow(); });
 
 /* ---------- sound ---------- */
 var player = new Audio();
@@ -313,7 +338,7 @@ var PAGES = {
       '<div class="path">' + UNIT.map(function(u, ui){
         var open = !n || ui <= n[0] || u.lessons.some(function(l, li){ return S.done[ui + "." + li]; });
         return '<section class="unit' + (open ? "" : " later") + '"><div class="line"><h2>' + esc(u.t) + '</h2></div><div class="hang">' + u.lessons.map(function(l, li){
-          var done = !!S.done[ui + "." + li], cur = n && n[0] === ui && n[1] === li, first = l.items[0];
+          var done = !!S.done[ui + "." + li], cur = n && n[0] === ui && n[1] === li, first = l.items.filter(function(x){ return x.kind === "letter"; })[0] || l.items[0];
           return '<button class="drop' + (done ? " done" : cur ? " cur" : "") + '" data-u="' + ui + '" data-k="' + li + '" aria-label="' + esc(u.t) + ' lesson ' + (li + 1) + (done ? ", done" : "") + '"' + (done || cur || open ? "" : " disabled") + '><span class="gur">' + esc(Array.from(first.g)[0]) + '</span></button>';
         }).join("") + '</div>' + (n && n[0] === ui ? '<p class="mu">' + esc(u.tip) + '</p>' : "") + (n && ui > n[0] && !open ? '<button class="link" data-jump="' + ui + '">Start here</button>' : "") + '</section>';
       }).join("") + '</div>';
@@ -350,14 +375,14 @@ var PAGES = {
       '<h2>Backup</h2><div class="row"><button class="choice" id="exp">Copy progress</button><button class="choice" id="imp">Restore</button></div><textarea id="box" hidden aria-label="Backup text" placeholder="Paste the backup here, then press Restore"></textarea><button class="link" id="reset">Start again</button>';
     m.querySelectorAll("[data-set]").forEach(function(b){ b.onclick = function(){ var v = b.dataset.v; S.set[b.dataset.set] = v === "true" ? true : v === "false" ? false : isNaN(+v) ? v : +v; save(); render(); }; });
     $("exp").onclick = function(){ var s = JSON.stringify(S), box = $("box"); box.hidden = false; box.value = s; box.select(); if (navigator.clipboard) navigator.clipboard.writeText(s).then(function(){ toast("Copied"); }).catch(function(){}); };
-    $("imp").onclick = function(){ var box = $("box"); if (box.hidden || !box.value.trim()){ box.hidden = false; box.value = ""; box.focus(); return; } try { var s = JSON.parse(box.value); if (!valid(s)) throw 0; s.log = s.log || {}; s.set = Object.assign(fresh().set, s.set); S = s; save(); render(); toast("Restored"); } catch (e){ toast("That is not a backup from this app"); } };
-    $("reset").onclick = function(){ if (this.dataset.sure){ S = fresh(); save(); TAB = "learn"; render(); } else { this.dataset.sure = 1; this.textContent = "Press again to erase all progress"; } };
+    $("imp").onclick = function(){ var box = $("box"); if (box.hidden || !box.value.trim()){ box.hidden = false; box.value = ""; box.focus(); return; } try { var s = JSON.parse(box.value); if (!valid(s)) throw 0; s.log = s.log || {}; s.set = Object.assign(fresh().set, s.set); s.epoch = Math.max(S.epoch || 0, s.epoch || 0) + 1; S = s; save(); render(); toast("Restored"); } catch (e){ toast("That is not a backup from this app"); } };
+    $("reset").onclick = function(){ if (this.dataset.sure){ var ep = (S.epoch || 0) + 1; S = fresh(); S.epoch = ep; save(); TAB = "learn"; render(); } else { this.dataset.sure = 1; this.textContent = "Press again to erase all progress"; } };
   }
 };
 
 document.querySelectorAll("#nav button").forEach(function(b){ b.onclick = function(){ TAB = b.dataset.tab; window.scrollTo(0, 0); render(); }; });
 $("quit").innerHTML = ICON.close; $("quit").onclick = quit;
 document.addEventListener("keydown", function(e){ if (!R) return; if (e.key === "Escape") quit(); else if (e.key === "Enter" && !$("feedback").hidden){ e.preventDefault(); next(); } });
-render();
+render(); connect();
 window.PA = { items: ITEMS, units: UNIT, names: NAMES, get state(){ return S; }, get run(){ return R; } };
 })();

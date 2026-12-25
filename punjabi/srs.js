@@ -43,5 +43,13 @@ var SRS = (function(){
     for (i = 0; i < 999; i++){ if (has[d]){ n++; if (n % 7 === 0) rest = 1; } else if (rest && has[add(d, -1)]) rest = 0; else break; d = add(d, -1); }
     return n;
   }
-  return { key: key, add: add, grade: grade, close: close, norm: norm, streak: streak };
+  /* Two devices: newest answer per card wins, days and lessons add up. A reset or restore (higher epoch) wins outright. */
+  function merge(a, b){
+    var ea = a.epoch || 0, eb = b.epoch || 0; if (ea !== eb) return ea > eb ? a : b;
+    var newer = (b.mod || 0) > (a.mod || 0) ? b : a, o = { epoch: ea, mod: newer.mod, at: newer.at, set: newer.set, cards: {}, done: Object.assign({}, a.done, b.done), log: {}, days: a.days.concat(b.days.filter(function(d){ return a.days.indexOf(d) < 0; })).sort() };
+    [a.cards, b.cards].forEach(function(cs){ Object.keys(cs).forEach(function(k){ var x = o.cards[k], y = cs[k]; if (!x || y.last > x.last || (y.last === x.last && y.n > x.n)) o.cards[k] = y; }); });
+    [a.log || {}, b.log || {}].forEach(function(l){ Object.keys(l).forEach(function(k){ o.log[k] = Math.max(o.log[k] || 0, l[k]); }); });
+    return o;
+  }
+  return { merge: merge, key: key, add: add, grade: grade, close: close, norm: norm, streak: streak };
 })();

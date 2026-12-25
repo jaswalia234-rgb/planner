@@ -39,7 +39,7 @@ def main():
     html = ('<!DOCTYPE html>\n<html lang="en-GB" data-theme="dark"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0C0B0D">'
-            '<title>Punjabi</title><style>\n' + faces + (ROOT / "style.css").read_text() + '</style></head><body>\n'
+            '<title>Punjabi</title><meta name="claude:search" content="A Punjabi course in short daily lessons, in the style of Duolingo: Gurmukhi letters, words, phrases and short talks in Doabi speech, with sound, tracing, speaking and spaced review. Dark purple phone app."><style>\n' + faces + (ROOT / "style.css").read_text() + '</style></head><body>\n'
             + (ROOT / "body.html").read_text() + js
             + "<script>window.AUDIO=" + json.dumps(audio, ensure_ascii=False, separators=(",", ":")) + ";</script>\n"
             + "<script>\n" + (ROOT / "app.js").read_text() + "\n</script></body></html>\n")

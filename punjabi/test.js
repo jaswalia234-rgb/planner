@@ -111,8 +111,26 @@ async function run(lane, browser) {
   assert.deepEqual(errors, []);
   return { steps: 0, done: 0, cards: [], types: [...types], total: await page.evaluate(() => [PA.items.length, PA.units.reduce((a, u) => a + u.lessons.length, 0)]) };
 }
+// two devices sharing one saved copy
+async function syncTest(browser) {
+  let cloud = null; const pages = [];
+  for (let i = 0; i < 2; i++) {
+    const p = await (await browser.newContext({ ...devices["iPhone 13"] })).newPage();
+    await p.exposeFunction("cloudGet", () => cloud); await p.exposeFunction("cloudSet", v => { cloud = v; });
+    await p.addInitScript(() => { window.claude = { use: async n => n === "user" ? { id: async () => "me" } : { doc: path => ({ get: async () => { const v = await cloudGet(); return { exists: !!v, data: () => v, metadata: { fromCache: false } }; }, set: v => cloudSet(v) }) } }; });
+    await p.route("http://pa.test/", r => r.fulfill({ contentType: "text/html", body: fs.readFileSync(root + "/dist/punjabi.html") }));
+    await p.goto("http://pa.test/"); pages.push(p);
+  }
+  const [a, b] = pages, kick = p => p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await a.click("#les"); await a.click("#ok"); await a.click("#ok").catch(() => {}); await a.click("#quit"); await a.waitForTimeout(2000);
+  await kick(b); await b.waitForFunction(() => Object.keys(PA.state.cards).length > 0);
+  await b.waitForSelector("#rev");
+  await b.click('[data-tab="you"]'); await b.click("#reset"); await b.click("#reset"); await b.waitForTimeout(2000);
+  await kick(a); await a.waitForFunction(() => Object.keys(PA.state.cards).length === 0);
+}
+{ const x = { cards: { q: { s: 1, last: "2027-01-01", n: 1 } }, days: ["2027-01-01"], done: { "0.0": 1 }, set: {}, mod: 1 }, y = { cards: { q: { s: 3, last: "2027-01-02", n: 2 } }, days: ["2027-01-02"], done: { "0.1": 1 }, set: {}, mod: 2 }, m = SRS.merge(x, y); assert.equal(m.cards.q.s, 3); assert.equal(m.days.length, 2); assert.equal(Object.keys(m.done).length, 2); assert.equal(Object.keys(SRS.merge(x, { ...fresh0(), epoch: 1 }).cards).length, 0); function fresh0() { return { cards: {}, days: [], done: {}, set: {} }; } }
 (async () => {
-  const browser = await chromium.launch(), out = await Promise.all([0, 1, 2, 3, 4].map(l => run(l, browser)));
+  const browser = await chromium.launch(); await syncTest(browser); const out = await Promise.all([0, 1, 2, 3, 4].map(l => run(l, browser)));
   const sum = k => out.reduce((a, o) => a + o[k], 0), [items, lessons] = out[LANES].total;
   assert.equal(sum("done"), lessons); assert.equal(new Set(out.flatMap(o => o.cards)).size, items, "every item taught");
   console.log("lessons", sum("done"), "screens", sum("steps"), "items", items, "types", [...new Set(out.flatMap(o => o.types))].join(" "));
