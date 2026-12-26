@@ -12,7 +12,7 @@ struct IslandAttributes: ActivityAttributes {
 }
 
 // Mid and soft tints from the life app spec (dark mode).
-func tint(_ kind: String) -> (mid: Color, soft: Color) {
+func shade(_ kind: String) -> (mid: Color, soft: Color) {
     let t: [String: (UInt, UInt)] = [
         "uni": (0x907269, 0xEADAD5), "study": (0x8C86D8, 0xDAD9FF), "self": (0xE08DB2, 0xFBD0E2),
         "social": (0xD17276, 0xFFD0D0), "meals": (0xC6A576, 0xECDBC5), "career": (0x5674AB, 0xCFDFFC),

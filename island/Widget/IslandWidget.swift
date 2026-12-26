@@ -12,7 +12,7 @@ private func countdown(_ s: IslandAttributes.ContentState) -> Text {
 }
 
 private func dot(_ s: IslandAttributes.ContentState) -> some View {
-    Circle().fill(tint(s.kind).mid).frame(width: 12, height: 12)
+    Circle().fill(shade(s.kind).mid).frame(width: 12, height: 12)
 }
 
 private struct Card: View {
@@ -24,12 +24,12 @@ private struct Card: View {
                 Text(s.name).font(title(22)).foregroundStyle(.white).lineLimit(1)
                 Spacer()
                 countdown(s).font(sans(22)).monospacedDigit()
-                    .foregroundStyle(tint(s.kind).soft).multilineTextAlignment(.trailing).frame(width: 84)
+                    .foregroundStyle(shade(s.kind).soft).multilineTextAlignment(.trailing).frame(width: 84)
             }
             ProgressView(timerInterval: s.start...s.end, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-                .tint(tint(s.kind).mid)
+                .tint(shade(s.kind).mid)
             if !s.next.isEmpty {
-                Text(s.next).font(sans(14)).foregroundStyle(tint(s.kind).soft)
+                Text(s.next).font(sans(14)).foregroundStyle(shade(s.kind).soft)
             }
         }
     }
@@ -51,7 +51,7 @@ struct IslandLive: Widget {
                 }
             } compactTrailing: {
                 countdown(s).font(sans(14)).monospacedDigit()
-                    .foregroundStyle(tint(s.kind).soft).frame(width: 46)
+                    .foregroundStyle(shade(s.kind).soft).frame(width: 46)
             } minimal: {
                 dot(s)
             }

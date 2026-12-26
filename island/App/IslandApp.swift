@@ -29,7 +29,7 @@ struct Home: View {
             Text(problem).font(sans(14))
         }
         .font(sans(17))
-        .tint(tint("self").mid)
+        .tint(shade("self").mid)
         .task {
             _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
             await IslandStore.remindBeforeExpiry()
