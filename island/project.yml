@@ -1,0 +1,37 @@
+name: Island
+options:
+  bundleIdPrefix: com.jas
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Island:
+    type: application
+    platform: iOS
+    sources: [App, Shared, Fonts]
+    info:
+      path: App-Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSSupportsLiveActivities: true
+        UILaunchScreen: {}
+        UIAppFonts: [Gloock-Regular.ttf, SchibstedGrotesk-VF.ttf]
+    dependencies:
+      - target: IslandWidget
+  IslandWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared, Fonts]
+    info:
+      path: Widget-Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIAppFonts: [Gloock-Regular.ttf, SchibstedGrotesk-VF.ttf]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
