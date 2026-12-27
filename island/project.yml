@@ -21,6 +21,9 @@ targets:
         NSSupportsLiveActivities: true
         UILaunchScreen: {}
         UIAppFonts: [Gloock-Regular.ttf, SchibstedGrotesk-VF.ttf]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jas.island
     dependencies:
       - target: IslandWidget
   IslandWidget:
@@ -35,3 +38,6 @@ targets:
         UIAppFonts: [Gloock-Regular.ttf, SchibstedGrotesk-VF.ttf]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jas.island.widget
