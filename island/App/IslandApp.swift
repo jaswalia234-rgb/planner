@@ -4,7 +4,33 @@ import UserNotifications
 @main
 struct IslandApp: App {
     var body: some Scene {
-        WindowGroup { Home() }
+        WindowGroup { Main() }
+    }
+}
+
+struct Main: View {
+    @State private var timer = false
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        WebScreen()
+            .background(Color.black.ignoresSafeArea())
+            .overlay(alignment: .bottomTrailing) {
+                Button { timer = true } label: {
+                    Image(systemName: "timer").font(.system(size: 17, weight: .semibold))
+                        .frame(width: 40, height: 40).background(.ultraThinMaterial, in: Circle())
+                }
+                .tint(.primary).accessibilityLabel("Timer")
+                .padding(.trailing, 12).padding(.bottom, 84)
+            }
+            .sheet(isPresented: $timer) { Home().presentationDragIndicator(.visible) }
+            // A tap on the island opens island://lineup: show the planner.
+            .onOpenURL { _ in timer = false; Web.shared.showPlanner() }
+            .onChange(of: phase) { if phase == .active { Web.shared.refresh() } }
+            .task {
+                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+                await IslandStore.remindBeforeExpiry()
+            }
     }
 }
 
@@ -13,7 +39,6 @@ struct Home: View {
     @State private var minutes = 25
     @State private var kind = "study"
     @State private var problem = ""
-    @Environment(\.openURL) private var openURL
     private let kinds = ["uni", "study", "self", "social", "meals", "career", "exercise", "rest", "travel", "other"]
 
     var body: some View {
@@ -40,12 +65,6 @@ struct Home: View {
         .padding(24)
         .font(sans(17))
         .tint(shade(kind).mid)
-        // A tap on the island opens the app with island://lineup; pass it on to the planner.
-        .onOpenURL { _ in openURL(URL(string: "https://jasmine-life.jaswalia234.workers.dev/#planner")!) }
-        .task {
-            _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
-            await IslandStore.remindBeforeExpiry()
-        }
     }
 
     private func start() {

@@ -12,18 +12,22 @@ targets:
   Island:
     type: application
     platform: iOS
-    sources: [App, Shared, Fonts]
+    sources: [App, Shared, Fonts, Assets.xcassets]
     info:
       path: App-Info.plist
       properties:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: Life
+        NSMicrophoneUsageDescription: Life uses the microphone when you speak to it.
+        NSCameraUsageDescription: Life uses the camera when you add a photo.
         NSSupportsLiveActivities: true
         UILaunchScreen: {}
         UIAppFonts: [Gloock-Regular.ttf, SchibstedGrotesk-VF.ttf]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jas.island
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     dependencies:
       - target: IslandWidget
   IslandWidget:
