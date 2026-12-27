@@ -8,6 +8,7 @@ struct IslandAttributes: ActivityAttributes {
         var end: Date
         var kind: String
         var next: String
+        var timer = false
     }
 }
 
