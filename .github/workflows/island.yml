@@ -1,0 +1,20 @@
+name: Build island app
+on:
+  workflow_dispatch:
+  push:
+    paths: ["island/**", ".github/workflows/island.yml"]
+jobs:
+  build:
+    runs-on: macos-26
+    defaults:
+      run:
+        working-directory: island
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen
+      - run: xcodebuild -project Island.xcodeproj -scheme Island -sdk iphoneos -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - run: mkdir Payload && cp -R build/Build/Products/Release-iphoneos/Island.app Payload/ && zip -qr Island.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Island
+          path: island/Island.ipa
