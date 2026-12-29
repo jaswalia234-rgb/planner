@@ -25,6 +25,40 @@ enum Planner {
         var name: String, start: Date, end: Date, kind: String, rank: Int
     }
 
+    // The same timer the web app and Mac use, so a name or kind chosen here shows everywhere.
+    @discardableResult
+    static func focus(_ body: [String: Any]? = nil) async throws -> [String: Any]? {
+        guard let cookie = UserDefaults.standard.string(forKey: "session") else { throw Problem.signedOut }
+        var request = URLRequest(url: URL(string: "api/focus", relativeTo: site)!,
+                                 cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        request.setValue("s=" + cookie, forHTTPHeaderField: "Cookie")
+        request.httpShouldHandleCookies = false
+        if let body {
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
+        let (data, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode
+        if status == 401 { throw Problem.signedOut }
+        guard status == 200 else { throw Problem.server }
+        return (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["tm"] as? [String: Any]
+    }
+
+    // A timer started or stopped anywhere else takes over, or leaves, the island.
+    static func syncTimer() async throws {
+        let t = try await focus()
+        if let t, t["run"] as? Int == 1, let left = t["left"] as? Double, left > 0, let tot = t["tot"] as? Double {
+            let start = Date().addingTimeInterval(left - tot)
+            let old = IslandStore.current
+            try await IslandStore.show(.init(name: t["n"] as? String ?? "Timer", start: start,
+                end: start.addingTimeInterval(tot), kind: old?.timer == true && old?.name == t["n"] as? String ? old!.kind : "study",
+                next: "", timer: true))
+        } else {
+            try await IslandStore.stopTimer()
+        }
+    }
+
     static func update() async throws {
         guard let cookie = UserDefaults.standard.string(forKey: "session") else { throw Problem.signedOut }
         let now = Date()

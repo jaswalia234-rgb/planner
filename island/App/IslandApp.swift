@@ -10,20 +10,21 @@ struct IslandApp: App {
 
 struct Main: View {
     @State private var timer = false
+    @ObservedObject private var web = Web.shared
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
         WebScreen()
             .background(Color.black.ignoresSafeArea())
             .overlay(alignment: .bottomTrailing) {
-                Button { timer = true } label: {
+                if !web.sheetOpen { Button { timer = true } label: {
                     Image(systemName: "timer").font(.system(size: 17, weight: .semibold))
                         .frame(width: 40, height: 40).background(.ultraThinMaterial, in: Circle())
                 }
                 .tint(.primary).accessibilityLabel("Timer")
-                .padding(.trailing, 12).padding(.bottom, 84)
+                .padding(.trailing, 12).padding(.bottom, 84) }
             }
-            .sheet(isPresented: $timer) { Home().presentationDragIndicator(.visible) }
+            .sheet(isPresented: $timer) { Home { timer = false; Web.shared.show("focus") }.presentationDragIndicator(.visible) }
             // A tap on the island opens island://lineup: show the planner.
             .onOpenURL { _ in timer = false; Web.shared.showPlanner() }
             .onChange(of: phase) { if phase == .active { Web.shared.refresh() } }
@@ -35,6 +36,7 @@ struct Main: View {
 }
 
 struct Home: View {
+    var started: () -> Void = {}
     @State private var name = ""
     @State private var minutes = 25
     @State private var kind = "study"
@@ -59,7 +61,12 @@ struct Home: View {
                 }
             }
             Button("Start") { start() }.buttonStyle(.borderedProminent)
-            Button("Stop timer") { Task { try? await IslandStore.stopTimer() } }
+            Button("Stop timer") {
+                Task {
+                    do { try await Planner.focus(["a": "cancel"]); try await IslandStore.stopTimer() }
+                    catch { problem = "\(error)" }
+                }
+            }
             Text(problem).font(sans(14))
         }
         .padding(24)
@@ -71,9 +78,13 @@ struct Home: View {
         Task {
             let now = Date()
             do {
-                try await IslandStore.show(.init(name: name.isEmpty ? "Timer" : name, start: now,
+                let n = name.isEmpty ? "Timer" : name
+                try await Planner.focus(["a": "start", "id": "t\(Int(now.timeIntervalSince1970 * 1000))", "n": n, "tot": minutes * 60])
+                try await IslandStore.show(.init(name: n, start: now,
                     end: now.addingTimeInterval(Double(minutes) * 60), kind: kind, next: "", timer: true))
                 problem = ""
+                name = ""
+                started()
             } catch { problem = error.localizedDescription }
         }
     }

@@ -2,13 +2,36 @@ import SwiftUI
 import WebKit
 
 // The life web app, full screen. Cookies are kept, so she signs in once.
-final class Web: NSObject, WKNavigationDelegate, WKUIDelegate {
+final class Web: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     static let shared = Web()
+
+    // True while the page has a pop-up open, so the timer button gets out of the way of its close button.
+    @Published var sheetOpen = false
+
+    // Tells the app when a pop-up opens or closes, and when the page changes the shared timer.
+    private static let watch = """
+    (() => {
+      const post = m => window.webkit.messageHandlers.island.postMessage(m);
+      const s = document.getElementById('sheet');
+      if (s) new MutationObserver(() => post({ sheet: s.classList.contains('on') })).observe(s, { attributes: true, attributeFilter: ['class'] });
+      const f = window.fetch;
+      window.fetch = (u, o) => f(u, o).then(r => { if (u === '/api/focus' && o && o.method === 'POST') post({ timer: true }); return r });
+    })()
+    """
+
+    func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.securityOrigin.host == Planner.site.host, let body = message.body as? [String: Any] else { return }
+        if let open = body["sheet"] as? Bool { sheetOpen = open }
+        if body["timer"] != nil { Task { try? await Planner.syncTimer() } }
+    }
 
     lazy var view: WKWebView = {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
+        config.userContentController.add(self, name: "island")
+        config.userContentController.addUserScript(
+            WKUserScript(source: Web.watch, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
         web.uiDelegate = self
@@ -19,11 +42,13 @@ final class Web: NSObject, WKNavigationDelegate, WKUIDelegate {
         return web
     }()
 
-    func showPlanner() {
+    func showPlanner() { show("planner") }
+
+    func show(_ page: String) {
         if view.url?.host == Planner.site.host && !view.isLoading {
-            view.evaluateJavaScript("location.hash='planner'")
+            view.evaluateJavaScript("location.hash='\(page)'")
         } else {
-            view.load(URLRequest(url: URL(string: "#planner", relativeTo: Planner.site)!))
+            view.load(URLRequest(url: URL(string: "#" + page, relativeTo: Planner.site)!))
         }
     }
 
@@ -32,7 +57,7 @@ final class Web: NSObject, WKNavigationDelegate, WKUIDelegate {
         view.configuration.websiteDataStore.httpCookieStore.getAllCookies { cookies in
             let session = cookies.first { $0.name == "s" && $0.domain == Planner.site.host }?.value
             UserDefaults.standard.set(session, forKey: "session")
-            if session != nil { Task { try? await Planner.update() } }
+            if session != nil { Task { try? await Planner.update(); try? await Planner.syncTimer() } }
         }
     }
 
